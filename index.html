@@ -69,14 +69,15 @@ const V=[
 ['Kasjer sprzedaje bilety donikąd','dw','sd','kąd'],['List do ciebie wciąż w kieszeni','dw','no','eni'],
 ['Rozkład jazdy kłamie jak poseł','dw','s','oseł'],['Nocą tory liczą gwiazdy','dw','n','azdy']];
 const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['🚉 Dworzec nocą','Nowe miejsce i nowe wersy',50],maska:['🎭 Nowa maska','Ryzyko −30% i odtąd rośnie o połowę wolniej',30]};
-const limit=()=>S.scr==='gather'&&S.own.includes('notes')?4:3;
-const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+const today=()=>S.ch+'-'+S.day;
+const limit=()=>{if(S.scr!=='gather')return 3;return Math.min((S.own.includes('notes')?4:3)+(S.night===today()?1:0),S.offer.length)};
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
 let S;
 const $=document.getElementById('app');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const btn=(label,act,cls='',dis=false)=>`<button class="${cls}" data-a="${act}" ${dis?'disabled':''}>${label}</button>`;
-const hud=()=>`<div class="bar"><span>R${S.ch} · Dzień ${S.day}/7</span><span>⭐ ${S.fame}</span><span>🪙 ${S.coins}</span>${S.face==='no'&&!S.shown?`<span>🎭 ryzyko ${S.risk}%</span>`:''}<button class="snd" data-a="snd" aria-label="Dźwięk">${quiet?'🔇':'🔊'}</button></div>`;
+const hud=()=>`<div class="bar"><span>R${S.ch} · Dzień ${S.day}/7</span><span>⭐ ${S.fame}</span><span>🪙 ${S.coins}</span><span aria-label="Energia">⚡ ${S.en}/3</span>${S.face==='no'&&!S.shown?`<span>🎭 ryzyko ${S.risk}%</span>`:''}<button class="snd" data-a="snd" aria-label="Dźwięk">${quiet?'🔇':'🔊'}</button></div>`;
 const poemText=ids=>ids.map(i=>V[i][0]).join('\n');
 
 const poemHtml=ids=>esc(poemText(ids));
@@ -93,6 +94,8 @@ function score(ids){
  if([...'sdo'].some(t=>l[2][2].includes(t)&&!l[0][2].includes(t)&&!l[1][2].includes(t))){add('Puenta',12);why.push('Mocna puenta!')}
  if(l[0][3]===l[2][3]){add('Klamra',8);why.push('Klamra: koniec rymuje się z początkiem.')}
  if(ids.some(i=>i>=BASE))add('Własny głos',5);
+ if(S.night===today())add('Nocna wena',8);
+ if(S.fresh)add('Świeża głowa',8);
  if(friend('zen')&&rh)add('Rada Zenona',5);
  if(!why.length)why.push('Grzeczne oklaski. Ktoś zamawia herbatę.');
  let r=0;
@@ -264,10 +267,11 @@ function nextDay(){
   const g=CHAPTERS[S.ch].gate;
   S.scr=g&&S.fame>=g?'chapter':(S.face==='no'&&!S.shown)?'reveal':'end';return}
  S.day++;
+ S.en=Math.min(3,S.en+1);
  if(RENT_DAYS.includes(S.day)){
   const RENT=rent();
   if(S.coins>=RENT){S.coins-=RENT;S.rentMsg=`🏠 Czynsz zapłacony: −${RENT} 🪙.`}
-  else{S.coins=0;S.fame=Math.max(0,S.fame-20);S.rentMsg='🏠 Brakło na czynsz. Gospodyni krzyczy o tym na całą klatkę: −20 ⭐, portfel pusty.'}
+  else{S.missed=true;S.coins=0;S.fame=Math.max(0,S.fame-20);S.rentMsg='🏠 Brakło na czynsz. Gospodyni krzyczy o tym na całą klatkę: −20 ⭐, portfel pusty.'}
  }
  if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true}
  S.scr=event(S.day)?'event':'place';
@@ -313,9 +317,28 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let found=load(FOUND);found=Array.isArray(found)?found:[];
 const album=()=>`<p class="m">Odkryte zakończenia: ${found.length}/${ENDS.length}<br>${ENDS.map(n=>found.includes(n)?'✅ '+n:'❔ ???').join('<br>')}</p>`;
+const ACH=[
+ ['first','Pierwsze koty za płoty','Opublikuj pierwszy wiersz',()=>S.poems.length>0],
+ ['punch','Mistrz puenty','Trzy puenty z rzędu',()=>S.streak>=3],
+ ['owl','Nocny marek','Zarwij trzy noce w jednej grze',()=>S.nights>=3],
+ ['tongue','Cięty język','Wygraj pojedynek z wynikiem 9/9',()=>S.perfect],
+ ['friends','Dusza towarzystwa','Miej trzy przyjaźnie naraz',()=>['zen','mak','kry'].every(k=>S.bonds[k]>=2)],
+ ['enemy','Wróg publiczny','Zraź do siebie Maksa',()=>S.foe.mak],
+ ['voice','Własnym głosem','Dodaj pięć własnych wersów w jednej grze',()=>S.mine.length>=5],
+ ['lis','Strażnik zeszytu','Wyprowadź Teodora Lisa na scenę',()=>S.plot[2]===0],
+ ['clean','Czyste ręce','Ukończ festiwal bez ani jednej chałtury',()=>S.scr==='end'&&S.ch===3&&S.sell===0],
+ ['rent','Wzorowy lokator','Ukończ festiwal bez zaległego czynszu',()=>S.scr==='end'&&S.ch===3&&!S.missed]];
+let got=load('poeta-osiagniecia');got=Array.isArray(got)?got:[];
+let toast=[];
+function checkAch(){
+ toast=[];if(['start','menu','tut','ach'].includes(S.scr))return;
+ for(const[id,name,,ok]of ACH)if(!got.includes(id)&&ok()){got.push(id);toast.push(name)}
+ if(toast.length)store('poeta-osiagniecia',got);
+}
 function keepSave(){
  if(S.scr==='end'||S.scr==='book'){const n=ending()[0];if(!found.includes(n)){found.push(n);store(FOUND,found)}}
- if(S.scr!=='menu'&&S.scr!=='tut')store(SAVE,S);
+ if(!['menu','tut','ach'].includes(S.scr))store(SAVE,S);
+ checkAch();
 }
 
 // Proste własne rysunki miejsc
@@ -438,7 +461,7 @@ const CROWD=['Cisza. Ktoś kaszle.','Pojedyncze „uuu”.','Brawa! Rym siada.',
 function riposte(n){
  const d=S.duel,D=duelNow();d.pts+=3-n;d.msg=CROWD[3-n];d.r++;d.order=shuffle([0,1,2,3]);
  if(d.r<3)return;
- d.won=d.pts>=6;const k=d.won?D.win:-D.lose;S.fame=Math.max(0,S.fame+k);S.rel.mak+=D.rival.startsWith('Maks')?(d.won?-1:1):0;
+ d.won=d.pts>=6;if(d.pts===9)S.perfect=true;const k=d.won?D.win:-D.lose;S.fame=Math.max(0,S.fame+k);S.rel.mak+=D.rival.startsWith('Maks')?(d.won?-1:1):0;
  if(S.ch===3&&d.won)S.slam=true;d.msg=[d.msg,...bonds()].join('<br>');d.gain=k;S.scr='duelend';
 }
 
@@ -446,7 +469,7 @@ function riposte(n){
 const TUT=[
  ['🗺️ Twój dzień','<b>Rano</b> wybierasz miejsce i zbierasz wersy.<br><br><b>Wieczorem</b> układasz z nich wiersz i publikujesz.<br><br>Czasem po drodze coś się wydarzy i trzeba podjąć decyzję.'],
  ['✍️ Jak ułożyć wiersz','Stukaj wersy w kolejności. Stuknij drugi raz, żeby wers usunąć.<br><br><b>Rym</b> to ta sama końcówka, np. -anie.<br><b>Puenta</b> to zaskakujący ostatni wers: 🌀, 😏 albo 👤.<br><br>Raz dziennie możesz dopisać własny wers.'],
- ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.'],
+ ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.<br><br>⚡ to energia. Zarwana noc daje więcej wersów, ale męczy. Odpoczynek ją przywraca.'],
  ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks nie lubi dziwactw i kpiny, Krysia lubi uczucia.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>Dobre relacje dają nowe wersy i nagrody, zajrzyj do „Znajomych”.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
 let seen=load('poeta-samouczek')===1;
 const start1=()=>{S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2));S.scr='place'};
@@ -477,19 +500,19 @@ function visit(k){
 function render(){
  let h='';
  if(S.scr==='menu'){
-  h=`<h1>Symulator poety</h1><p>Masz rozpoczętą grę: ${esc(S.name)}, rozdział ${S.ch}, dzień ${S.day}/7.</p>${btn('Kontynuuj','resume','go')}${btn('❓ Jak grać?','help0')}${btn('Nowa gra (kasuje tę)','again')}${album()}`;
+  h=`<h1>Symulator poety</h1><p>Masz rozpoczętą grę: ${esc(S.name)}, rozdział ${S.ch}, dzień ${S.day}/7.</p>${btn('Kontynuuj','resume','go')}${btn('❓ Jak grać?','help0')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Nowa gra (kasuje tę)','again')}${album()}`;
  }else if(S.scr==='start'){
   h=`<h1>Symulator poety</h1><p class="m">Trzy rozdziały po 7 dni: miasteczko, stolica i festiwal. Zacznij od miasta, które cię jeszcze nie zna.</p>
   <h2>Pseudonim</h2><input id="nm" maxlength="30" placeholder="np. Kleks" value="${esc(S.name)}">
   <h2>Styl</h2>${Object.entries(STYLES).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'style:'+k,S.style===k?'on':'')).join('')}
   <h2>Twarz</h2>${btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')}
   ${btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'')}
-  ${btn('Zaczynam','begin','go',!(S.style&&S.face))}${btn('❓ Jak grać?','help0')}${found.length?album():''}`;
+  ${btn('Zaczynam','begin','go',!(S.style&&S.face))}${btn('❓ Jak grać?','help0')}${found.length?album():''}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}`;
  }else if(S.scr==='event'){
   const ev=event(S.day);
   h=hud()+`<h2>${ev[0]}</h2><p>${ev[1]}</p>`+ev[2].map((o,n)=>btn(o[0]+(o[2]<0?` (${-o[2]} 🪙)`:''),'ev:'+n,'',S.coins<-o[2])).join('');
  }else if(S.scr==='place'){
-  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+btn('👥 Znajomi','friends')+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
+  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+(duelNow()?'':btn('<b>😴 Odpoczywam</b><br><span class="m">Bez wiersza, ale +2 ⚡ i +8 ⭐ za następny</span>','rest'))+btn('👥 Znajomi','friends')+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
  }else if(S.scr==='tomik'){
   h=`<h2>Twój tomik</h2><p>Tytuł</p><input id="ttl" maxlength="40" placeholder="np. Kawa stygnie" value="${esc(S.ttl)}"><p>Okładka</p>${COVERS.map((c,n)=>btn(c[0],'cover:'+n,S.cover===n?'on':'')).join('')}<p>Wybierz 3 wiersze (${S.sel.length}/3)</p>${S.poems.map((ids,n)=>btn(`<span class="m">${S.pdays[n]||n+1}</span><br>${poemHtml(ids).replace(/\n/g,'<br>')}`,'pp:'+n,S.sel.includes(n)?'on':'')).join('')}${btn('Wydaję tomik','print','go',S.sel.length!==3)}`;
  }else if(S.scr==='book'){
@@ -513,10 +536,12 @@ function render(){
  }else if(S.scr==='friends'){
   const today=S.visit===S.ch+'-'+S.day;
   h=hud()+`<h2>Znajomi</h2><p class="m">Znajomość od ${LV1} punktów, przyjaźń od ${LV2}. Odwiedziny: raz dziennie, +2 punkty.</p>`+Object.entries(FRIENDS).map(([k,F])=>`<div class="say"><b>${WHO[k]}</b><br><span class="m">${mood(S.rel[k])} · ${S.rel[k]} pkt<br>Nagroda za przyjaźń: ${F.perk}${friend(k)?' ✅':''}</span>${btn(`Odwiedzam (${VISIT} 🪙)`,'visit:'+k,'',today||S.coins<VISIT)}</div>`).join('')+btn('Wracam','back','go');
+ }else if(S.scr==='ach'){
+  h=`<h2>Osiągnięcia ${got.length}/${ACH.length}</h2>`+ACH.map(([id,name,how])=>`<div class="say">${got.includes(id)?'🏅':'🔒'} <b>${name}</b><br><span class="m">${how}</span></div>`).join('')+btn('Wracam','achback','go');
  }else if(S.scr==='shop'){
   h=hud()+'<h2>Sklep</h2>'+Object.entries(SHOP).filter(([k])=>k!=='maska'||(S.face==='no'&&!S.shown)).map(([k,v])=>{const has=S.own.includes(k);return btn(`<b>${v[0]}</b> · ${has?'kupione':v[2]+' 🪙'}<br><span class="m">${v[1]}</span>`,'buy:'+k,'',has||S.coins<v[2])}).join('')+btn('Wracam','back','go');
  }else if(S.scr==='gather'){
-  h=hud()+`<h2>Co zapisujesz w notesie?</h2><p class="m">Wybierz ${limit()} wersy.</p>${legend}`+S.offer.map(i=>btn(tile(i),'take:'+i,S.pick.includes(i)?'on':'')).join('')+btn('Wracam pisać','home','go',S.pick.length!==limit());
+  h=hud()+`<h2>Co zapisujesz w notesie?</h2><p class="m">Wybierz ${limit()} wersy.</p>${S.tired?'<p class="say">🥱 Nie masz siły. Widzisz tylko trzy wersy. Odpocznij któregoś dnia.</p>':''}${S.night===today()?'<p class="say">🌙 Zarwana noc: więcej wersów i +8 ⭐ za dzisiejszy wiersz.</p>':S.en>0&&!S.tired?btn('🌙 Zarywam noc (−1 ⚡): 3 wersy więcej i +8 ⭐','night'):''}${legend}`+S.offer.map(i=>btn(tile(i),'take:'+i,S.pick.includes(i)?'on':'')).join('')+btn('Wracam pisać','home','go',S.pick.length!==limit());
  }else if(S.scr==='write'){
   h=hud()+`<h2>Wieczór. Ułóż 3 wersy</h2><p class="m">Stukaj wersy w kolejności, w jakiej mają stać.</p>${S.day===1&&S.ch===1?guide():btn(S.help?'Ukryj ściągę':'❓ Kto co lubi','help')+(S.help?guide():'')}${legend}<div class="poem">${S.pick.length?poemHtml(S.pick):'<span class="m">Stukaj w wersy poniżej…</span>'}</div>`+btn('Opublikuj','publish','go',S.pick.length!==3)+ownForm()+S.bag.map(i=>btn(tile(i),'line:'+i,S.pick.includes(i)?'on':'')).join('');
  }else if(S.scr==='result'){
@@ -526,11 +551,11 @@ function render(){
   h=hud()+`<h2>Ostatni wieczór</h2><p>Sala jest pełna. Wszyscy pytają, kim jest ${esc(S.name)}.</p>`+btn('Zdejmuję maskę','unmask')+btn('Zostaję tajemnicą','keep');
  }else{
   const[title,desc]=ending();
-  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
+  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
  }
  keepSave();
  const pic=S.scr==='gather'?ART[S.spot]:(S.scr==='start'||S.scr==='menu')?ART.start:'';
- $.innerHTML=pic?pic+h:h;
+ $.innerHTML=toast.map(n=>`<p class="say">🏅 <b>Nowe osiągnięcie:</b> ${n}</p>`).join('')+(pic?pic+h:h);
  ambient(S.scr==='gather'?S.spot:null);
 }
 
@@ -563,15 +588,18 @@ $.addEventListener('click',e=>{
   S.ownDay=S.day;S.draft='';S.mood='';keepScroll=true;clack()}
  if(a==='card'){S.card=[...S[x].ids];S.cardBack=S.scr;S.scr='card'}
  if(a==='uncard')S.scr=S.cardBack;
- if(a==='move'){S.ch++;S.day=1;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
+ if(a==='move'){S.ch++;S.day=1;S.en=3;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
  if(a==='duel'){S.duel={r:0,pts:0,msg:'',order:shuffle([0,1,2,3])};S.scr='duel'}
  if(a==='rip'){riposte(+x);clack()}
  if(a==='friends')S.scr='friends';
  if(a==='visit'){visit(x);S.scr='place'}
+ if(a==='ach'){S.achBack=S.scr;S.scr='ach'}
+ if(a==='achback')S.scr=S.achBack;
  if(a==='shop')S.scr='shop';
  if(a==='back')S.scr='place';
  if(a==='buy'&&!S.own.includes(x)&&S.coins>=SHOP[x][2]){S.coins-=SHOP[x][2];S.own.push(x);if(x==='maska')S.risk=Math.round(S.risk*.7);keepScroll=true}
- if(a==='go'){S.spot=x;S.news='';const all=shuffle(V.map((v,i)=>i).filter(i=>V[i][1]===x));S.offer=[...all.filter(i=>!S.bag.includes(i)),...all.filter(i=>S.bag.includes(i))].slice(0,limit()===3&&!S.own.includes('notes')?5:6);S.pick=[];S.scr='gather'}
+ if(a==='go'){S.spot=x;S.news='';const all=shuffle(V.map((v,i)=>i).filter(i=>V[i][1]===x));S.deal=[...all.filter(i=>!S.bag.includes(i)),...all.filter(i=>S.bag.includes(i))];S.tired=S.en<1;S.offer=S.deal.slice(0,S.tired?3:S.own.includes('notes')?6:5);S.en=Math.max(0,S.en-1);S.pick=[];S.scr='gather'}
+ if(a==='night'&&S.en>0&&S.night!==today()){S.en--;S.nights++;S.night=today();S.offer=S.deal.slice(0,S.offer.length+3);keepScroll=true}
  if(a==='take'){toggle(+x);keepScroll=true}
  if(a==='home'){S.bag=[...new Set([...S.bag,...S.pick])];S.pick=[];S.scr='write'}
  if(a==='line'){toggle(+x);keepScroll=true}
@@ -581,9 +609,10 @@ $.addEventListener('click',e=>{
   S.fame+=s.p;S.coins+=s.c;S.risk=Math.min(100,S.risk+(S.own.includes('maska')?Math.round(s.r/2):s.r));
   if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true;s.un=true}
   if(!S.best||s.p>S.best.p)S.best=s;
-  S.last=s;S.scr='result'}
+  S.last=s;S.scr='result';S.fresh=false;S.streak=s.parts.some(x=>x[0]==='Puenta')?S.streak+1:0}
  if(a==='next')nextDay();
- if(a==='work'){S.coins+=PAY;S.news='';nextDay()}
+ if(a==='rest'){S.en=Math.min(3,S.en+1);S.fresh=true;S.news='';nextDay()}
+ if(a==='work'){S.en=Math.max(0,S.en-1);S.coins+=PAY;S.news='';nextDay()}
  if(a==='unmask'){const ok=S.fame>=900;S.fame+=ok?40:-20;S.end=ok?'Sala wstaje. Twoja twarz trafia na pierwsze strony.':'„To tylko ty?” Publiczność jest lekko zawiedziona.';S.shown=true;S.scr='end'}
  if(a==='keep'){S.fame+=20;S.end='Wychodzisz tylnymi drzwiami. Legenda rośnie.';S.scr='end'}
  if(a==='copy'){navigator.clipboard?.writeText(poemText(S.best.ids)+'\n— '+S.name).then(()=>b.textContent='Skopiowano').catch(()=>b.textContent='Zaznacz tekst i skopiuj ręcznie');return}
