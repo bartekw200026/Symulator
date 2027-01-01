@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Symulator poety – prototyp</title>
+<meta name="claude:search" content="Prototyp gry na telefon, symulator poety. Gracz wybiera styl i to, czy pokazuje twarz, przez trzy rozdziały po siedem dni zbiera wersy w mieście, składa z nich wiersze i zdobywa sławę. Po polsku.">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2420;--mute:#776b60;--acc:#8c2f39;--line:#e0d6c6}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1714;--card:#26201c;--ink:#f0e8db;--mute:#a89b8d;--acc:#e08a7c;--line:#3d342d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:16px}
+h1,h2,.poem{font-family:Georgia,serif}h1{margin:.2em 0;font-size:28px}h2{font-size:21px;margin:.6em 0 .3em}
+p{margin:.4em 0}.m{color:var(--mute);font-size:14px}
+button{display:block;width:100%;min-height:48px;margin:8px 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left}
+button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+button.go{background:var(--acc);color:var(--bg);border-color:var(--acc);text-align:center;font-weight:600}
+button:disabled{opacity:.4}
+.art{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 12px}
+.bar button.snd{display:inline-block;width:auto;min-height:32px;margin:0 0 0 auto;padding:2px 10px;border-radius:99px}
+.moods{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.say input{margin-top:6px}
+.card{border-radius:18px;padding:16px;text-align:center}.card .art{margin-bottom:14px}.card .verse{font:21px/1.6 Georgia,serif;white-space:pre-line;margin:18px 0}.card small{display:block;opacity:.7;margin-top:14px}
+.say{border-left:3px solid var(--acc);padding:4px 0 4px 10px;margin:10px 0}
+.bar{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.bar span{border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+.poem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 18px;margin:12px 0;font-size:19px;min-height:120px;white-space:pre-line}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f2a4a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Poeta">
+</head>
+<body>
+<main id="app"></main>
+<script>
+const STYLES={
+ rom:['Romantyk','Premia za naturę i uczucia','n'],
+ kla:['Klasyk','Premia za rymy','r'],
+ awa:['Awangardzista','Premia za mieszanie miejsc i dziwne obrazy','d'],
+ sat:['Satyryk','Premia za kpinę. Ryzykowne.','s']};
+const PLACES={
+ kaw:['Kawiarnia „Pod Kleksem”','plotki, rozmowy, zimna kawa'],
+ park:['Park','natura i tęsknota'],
+ targ:['Targ','gwar, ceny, urzędnicy'],
+ dw:['Dworzec nocą','czekanie, listy, dalekie pociągi'],
+ red:['Redakcja „Głosu Stołecznego”','druk, skreślenia, czekanie'],bar:['Bar mleczny „Syrenka”','zupa, tęsknota, prawda'],metro:['Metro','tłum i samotność'],
+ scena:['Scena główna','światła, brawa, trema'],namiot:['Pole namiotowe','noc, gwiazdy, komary'],bufet:['Bufet za kulisami','plotki i pozy']};
+const CHAPTERS=[null,
+ {name:'Miasteczko',places:['kaw','park','targ'],rent:40,coin:1,gate:170},
+ {name:'Stolica',places:['red','bar','metro'],rent:60,coin:1.5,gate:520,intro:'Autobus wysiada cię na wielkim dworcu. Tu nikt nie zna twojego nazwiska, a czynsz jest wyższy. Gdzieś tu leży odpowiedź na pytanie o Teodora Lisa.'},
+ {name:'Festiwal',places:['scena','namiot','bufet'],rent:80,coin:2,intro:'Ogólnopolski Festiwal Słowa. Siedem dni, jedna scena i wielki slam na koniec.'}];
+// wers, miejsce, tagi: n natura/uczucia, d dziwne, s satyra, o osobiste; ostatnie pole: rym
+const V=[
+['Stygnie kawa, stygnie zdanie','kaw','n','anie'],['Ktoś przy barze czeka na nie','kaw','o','anie'],
+['Łyżeczka śni o oceanie','kaw','d','anie'],['Krytyk chrapie na kanapie','kaw','s','apie'],
+['Mój atrament w kubek kapie','kaw','od','apie'],['Wszyscy mądrzy po północy','kaw','s','ocy'],
+['Nikt nie pyta mnie o oczy','kaw','o','oczy'],['Zegar pije z filiżanki','kaw','d','anki'],
+['Liść się kładzie na kamieniu','park','n','eniu'],['Myślę o twoim imieniu','park','no','eniu'],
+['Ławka tonie w cichym cieniu','park','n','eniu'],['Księżyc zgubił dziś kalosze','park','d','osze'],
+['O milczenie ciebie proszę','park','no','osze'],['Kaczka rządzi całym stawem','park','sd','awem'],
+['Wiatr przechodzi pod żurawiem','park','n','awiem'],['W kieszeni noszę cały las','park','ndo','as'],
+['Jabłka tańsze niż sumienie','targ','s','enie'],['Śledź wygłasza przemówienie','targ','sd','enie'],
+['Pan minister liczy grosze','targ','s','osze'],['Sprzedam sen, bo go nie znoszę','targ','do','osze'],
+['Pachnie koper jak dzieciństwo','targ','no','ństwo'],['Waga kłamie bardzo czysto','targ','sd','ysto'],
+['Matka woła mnie przez czas','targ','no','as'],['Gołąb liczy puste skrzynie','targ','n','ynie'],
+['Ostatni pociąg gubi światło','dw','n','atło'],['Czekam, choć nikt nie przyjedzie','dw','no','edzie'],
+['Megafon mówi szeptem o śniegu','dw','d','egu'],['W walizce śpi czyjeś lato','dw','d','ato'],
+['Kasjer sprzedaje bilety donikąd','dw','sd','kąd'],['List do ciebie wciąż w kieszeni','dw','no','eni'],
+['Rozkład jazdy kłamie jak poseł','dw','s','oseł'],['Nocą tory liczą gwiazdy','dw','n','azdy']];
+const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['🚉 Dworzec nocą','Nowe miejsce i nowe wersy',50],maska:['🎭 Nowa maska','Ryzyko −30% i odtąd rośnie o połowę wolniej',30]};
+const limit=()=>S.scr==='gather'&&S.own.includes('notes')?4:3;
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:3,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+let S;
+const $=document.getElementById('app');
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const btn=(label,act,cls='',dis=false)=>`<button class="${cls}" data-a="${act}" ${dis?'disabled':''}>${label}</button>`;
+const hud=()=>`<div class="bar"><span>R${S.ch} · Dzień ${S.day}/7</span><span>⭐ ${S.fame}</span><span>🪙 ${S.coins}</span>${S.face==='no'&&!S.shown?`<span>🎭 ryzyko ${S.risk}%</span>`:''}<button class="snd" data-a="snd" aria-label="Dźwięk">${quiet?'🔇':'🔊'}</button></div>`;
+const poemText=ids=>ids.map(i=>V[i][0]).join('\n');
+
+const poemHtml=ids=>esc(poemText(ids));
+function score(ids){
+ const l=ids.map(i=>V[i]),has=t=>l.filter(v=>v[2].includes(t)).length;
+ let p=10,why=[],parts=[['Za publikację',10]];
+ const add=(t,n)=>{p+=n;parts.push([t,n])};
+ const rh=3-new Set(l.map(v=>v[3])).size;
+ if(rh){add('Rym',rh*(S.style==='kla'?14:5));why.push('Rym wpada w ucho.')}
+ const k=STYLES[S.style][2];
+ if(k!=='r'&&has(k)){add('Twój styl',has(k)*9);why.push({n:'Ktoś ukradkiem ociera łzę.',d:'Bohema: „nic nie rozumiem, genialne!”',s:'Sala ryczy ze śmiechu.'}[k])}
+ if(S.style==='awa'&&new Set(l.map(v=>v[1])).size===3){add('Trzy miejsca naraz',15);why.push('Trzy światy w trzech wersach.')}
+ if(has('s')&&S.style!=='sat'){add('Kpina',has('s')*3)}
+ if([...'sdo'].some(t=>l[2][2].includes(t)&&!l[0][2].includes(t)&&!l[1][2].includes(t))){add('Puenta',12);why.push('Mocna puenta!')}
+ if(l[0][3]===l[2][3]){add('Klamra',8);why.push('Klamra: koniec rymuje się z początkiem.')}
+ if(ids.some(i=>i>=BASE))add('Własny głos',5);
+ if(!why.length)why.push('Grzeczne oklaski. Ktoś zamawia herbatę.');
+ let r=0;
+ if(S.face==='no'&&!S.shown){r=has('o')*7+(has('s')?3:0);if(has('s'))add('Anonimowa odwaga',6)}
+ let c=Math.round(p/3);if(S.face==='yes'){c+=6;why.push('Po wieczorku autorskim kapelusz brzęczy.')}
+ c=Math.round(c*CHAPTERS[S.ch].coin);
+ return{p,c,r,parts,why:why.join(' ')};
+}
+
+const WHO={zen:'🧐 Krytyk Zenon Przecinek',mak:'😎 Maks Viral',kry:'📚 Pani Krysia'};
+const mood=n=>n>=2?'lubi cię':n<=-2?'ma cię dość':'obserwuje';
+// Trzy postacie oceniają ten sam wiersz i pamiętają poprzedni
+function react(ids,s){
+ const l=ids.map(i=>V[i]),has=t=>l.some(v=>v[2].includes(t)),rh=new Set(l.map(v=>v[3])).size<3,prev=S.prev,out=[];
+ const zen=rh?1:-1;
+ out.push(['zen',zen,rh?(prev&&!prev.rh?'„Wczoraj proza w kawałkach, dziś rym. Jest postęp.”':'„Rym obecny. Niechętnie odnotowuję.”'):(prev&&!prev.rh?'„Znowu bez rymu. To już nie przypadek, to program.”':'„Gdzie rym? Zgubił się w drodze do redakcji?”')]);
+ const mak=has('s')||has('d')?-1:1;
+ out.push(['mak',mak,mak>0?'„Ładne. Wrzucę podobne, tylko z zachodem słońca.”':(S.rel.mak<0?'„Ty dalej te dziwactwa? Moi fani nie rozumieją.”':'„Kto to lajkuje? Serio pytam.”')]);
+ const same=prev&&ids.some(i=>prev.ids.includes(i));
+ const kry=same?-1:(has('n')||has('o'))?1:0;
+ out.push(['kry',kry,kry>0&&ids.some(i=>i>=BASE)?'„To twoje, prawda? Słychać, że prosto z serca.”':same?'„Ten wers już słyszałam, kochanie. Sernik też ma być świeży.”':kry>0?'„Aż odłożyłam ciasto. Piękne.”':'„Ciekawe… Dołożyć ci sernika?”']);
+ for(const[k,d]of out)S.rel[k]+=d;
+ const ev=[];
+ if(S.ch===3&&S.day===7){const win=s.p>=45;if(win){s.p+=60;s.parts.push(['Wielki slam',60]);S.slam=true}ev.push(win?'🏆 <b>Wygrywasz Wielki slam!</b>':'🏆 <b>Slam wygrywa Maks.</b> Potrzeba było wiersza za 45 ⭐.')}
+ if(S.ch===1&&S.day===3){const win=s.p>=28;s.p+=win?25:-5;s.parts.push(['Pojedynek',win?25:-5]);S.rel.mak+=win?-1:1;
+  ev.push(win?'⚔️ <b>Pojedynek z Maksem wygrany!</b> +25 ⭐ za dzisiejszy wiersz.':'⚔️ <b>Maks wygrywa pojedynek</b> na lajki. −5 ⭐. (Trzeba było mieć wiersz wart 28 ⭐.)')}
+ if(S.rel.kry>=2&&!S.evening){S.evening=true;s.c+=20;ev.push('☕ <b>Krysia organizuje ci wieczorek'+(S.face==='no'?', a wiersze czyta za ciebie':'')+'.</b> +20 🪙')}
+ if(S.rel.zen>=3&&!S.review){S.review=true;s.p+=20;s.parts.push(['Recenzja Zenona',20]);ev.push('📰 <b>Zenon pisze o tobie przychylną recenzję.</b> +20 ⭐')}
+ S.prev={ids:[...ids],rh};
+ s.talk=out.map(([k,d,t])=>`<div class="say"><b>${WHO[k]}</b> <span class="m">· ${mood(S.rel[k])}</span><br>${t}</div>`).join('')+ev.map(e=>`<p>${e}</p>`).join('');
+}
+
+// Poranne wydarzenia. Wybór: [opis, sława, monety, ryzyko, relacje, skutek, czy to chałtura dla władzy lub reklamy]
+// Dni 3, 6 i 7 to historie postaci, dni 2, 4 i 5 losują się z puli.
+const POOL=[
+ anon=>anon?['🎭 Sobowtór','Ktoś w masce czyta w kawiarni kiepskie wiersze jako ty.',[
+   ['Publikuję sprostowanie',5,0,10,{zen:1},'Zenon docenia interpunkcję w sprostowaniu.'],
+   ['Niech gada, to reklama',20,0,0,{kry:-1},'Plotka niesie się po mieście. Krysia kręci głową.']]]
+  :['🕵️ Oskarżenie','Ktoś twierdzi, że spisujesz wiersze z opakowań po herbacie.',[
+   ['Pokazuję notes z brudnopisami',10,0,0,{kry:1,zen:1},'Skreślenia cię uniewinniają.'],
+   ['Odpowiadam złośliwym dwuwierszem',20,0,0,{mak:-1,zen:-1},'Miasto się śmieje. Nie wszyscy życzliwie.']]],
+ ()=>['🧱 Mecenas Bogdan','„Panele podłogowe. Trzy wersy. Płacę z góry.”',[
+   ['Biorę zlecenie',-10,40,0,{zen:-1},'„O dębie, co nie skrzypi”. Wisi na billboardzie przy obwodnicy.',1],
+   ['Odmawiam w imię sztuki',10,0,0,{kry:1},'Bogdan dzwoni do Maksa. Krysia piecze ci sernik.']]],
+ ()=>['✂️ Cenzor','Urząd Miejski prosi o usunięcie „aluzji do fontanny”.',[
+   ['Poprawiam tekst',-10,15,0,{},'Fontanna jest bezpieczna. Dostajesz dyplom urzędowy.',1],
+   ['Drukuję bez zmian',25,-15,25,{mak:-1,kry:1},'Mandat i kolejka po ulotkę z twoim wierszem.']]],
+ ()=>['🎀 Oda na rondo','Burmistrz otwiera nowe rondo i potrzebuje wiersza.',[
+   ['Piszę odę',-5,35,0,{zen:-1},'Rymujesz „rondo” z „mądro”. Burmistrz wzruszony.',1],
+   ['Mam pilną wenę gdzie indziej',10,0,0,{},'Rondo otwarto w ciszy.']]],
+ ()=>['🥛 Reklama jogurtu','Mleczarnia chce twoich wersów na wieczkach.',[
+   ['Sprzedaję wersy',-5,30,0,{mak:1},'Tysiące ludzi czytają cię przy śniadaniu i wyrzucają.',1],
+   ['Nie dla nabiału',10,0,0,{zen:1},'Zenon pije za to maślankę.']]],
+ ()=>['🌧️ Cieknący dach','Kapie prosto na rękopisy.',[
+   ['Wołam dekarza',0,-20,0,{},'Sucho. Rękopisy ocalone.'],
+   ['Piszę o kapaniu',15,0,0,{kry:-1},'Wiersz dobry, podłoga mniej.']]],
+ ()=>['📓 Notes w tramwaju','Notes odjechał linią numer 4.',[
+   ['Daję ogłoszenie z nagrodą',5,-10,0,{kry:1},'Znalazła go emerytka. Dopisała dwie uwagi.'],
+   ['Odtwarzam z pamięci',10,0,0,{zen:-1},'Wychodzi inaczej, niektórzy mówią, że lepiej.']]],
+ ()=>['🎓 Uczennica poezji','Młoda autorka prosi o radę.',[
+   ['Czytam jej zeszyt',10,0,0,{kry:1},'Wychodzi od ciebie z wypiekami na twarzy.'],
+   ['Akurat biorę fuchę',0,15,0,{kry:-1},'Idzie do Maksa.']]],
+ anon=>['📻 Radio Miejskie',anon?'Proponują rozmowę przez telefon, bez nazwiska.':'Zapraszają cię na żywo.',[
+   ['Wchodzę na antenę',25,0,anon?15:0,{mak:1},'Dzwoni słuchacz i pyta, czy to o nim.'],
+   ['Wolę papier',0,0,0,{zen:1},'Zenon: „Nareszcie ktoś rozsądny.”']]],
+ ()=>['🎂 Ciocia ma urodziny','Rodzina liczy na wierszyk.',[
+   ['Piszę z serca',5,0,0,{kry:1},'Ciocia płacze, wujek prosi o bis.'],
+   ['Wystawiam rachunek',0,20,0,{kry:-1},'Płacą. Na święta już nie zapraszają.']]],
+ anon=>['🧱 Wers na murze','Ktoś wymalował twój wers pod wiaduktem.',[
+   ['Chwalę się tym',20,0,anon?15:0,{zen:-1},'Zdjęcie muru obiega miasto.'],
+   ['Milczę z godnością',10,0,0,{},'Mur mówi za ciebie.']]],
+ ()=>['⌨️ Maszyna z pchlego targu','Stara, piękna, brakuje tylko litery „ę”.',[
+   ['Kupuję',20,-20,0,{zen:1},'Twój nowy styl bez „ę” uchodzi za odważny.'],
+   ['Zostaję przy ołówku',0,0,0,{},'Ołówek ma wszystkie litery.']]],
+ ()=>['🤝 Duet z Maksem','Maks proponuje wspólny filmik.',[
+   ['Nagrywamy',20,10,0,{mak:2,zen:-1},'Zachód słońca, dwa wersy, dużo serduszek.'],
+   ['Odmawiam',0,0,0,{zen:1,mak:-1},'Maks nagrywa z kotem. Kot wypada lepiej.']]],
+ ()=>['📨 Urząd skarbowy','Pytają, z czego żyje poeta.',[
+   ['Płacę domiar',0,-15,0,{},'Sprawa zamknięta.'],
+   ['Odpisuję wierszem',-5,0,0,{zen:1},'Urząd prosi o formularz, nie sonet.']]]];
+const STORY2={
+ 3:['🖋️ Wydawca Leon','„Podpisz na wyłączność. Będziesz pisać to, co się sprzedaje.”',[
+   ['Podpisuję',-10,90,0,{zen:-1},'Masz zaliczkę i tabelkę z tematami na kwartał.',1],
+   ['Zostaję wolnym ptakiem',30,0,0,{zen:1},'Leon wzrusza ramionami. Bohema stawia ci herbatę.']]],
+ 6:['🎓 Profesor Średniówka','Analizuje twój wiersz przez czterdzieści minut. Zaprasza na wykład.',[
+   ['Przychodzę na wykład',35,0,0,{zen:1},'Dowiadujesz się, co autor miał na myśli.'],
+   ['Piszę o nim fraszkę',45,0,10,{mak:1,zen:-2},'Studenci przepisują ją na ławkach.']]],
+ 7:['🚌 Krysia przyjeżdża','Osiem godzin autobusem, z sernikiem na kolanach.',[
+   ['Zapraszam ją na scenę',25,0,0,{kry:2},'Czyta twój pierwszy wiersz. Sala milknie.'],
+   ['Dziś mam bankiet',40,0,0,{kry:-3},'Zostawia sernik w szatni.']]]};
+const STORY3={
+ 3:['🌹 Dyrektorka Róża','„Ktoś musi otworzyć festiwal. Poprzedni wieszcz ma anginę.”',[
+   ['Otwieram festiwal',45,0,10,{mak:1},'Mikrofon piszczy, a potem słuchają.'],
+   ['Wolę czytać przy ognisku',30,0,0,{kry:1},'Dwadzieścia osób pamięta każdy wers.']]],
+ 6:['🎒 Uczennica wraca','Nie dostała się do programu. Pyta, czy może przeczytać choć jeden wiersz.',[
+   ['Oddaję jej swój czas',20,0,0,{kry:2,zen:1},'Dostaje brawa na stojąco. Część z nich jest dla ciebie.'],
+   ['Każdy sobie radzi',35,0,0,{kry:-2},'Twój występ idzie gładko.']]],
+ 7:['🏆 Wielki slam','Wieczorem finał z Maksem. Wiersz za co najmniej 45 ⭐ wygrywa.',[
+   ['Mówię z pamięci',20,0,10,{},'Ręce drżą, głos nie.'],
+   ['Czytam z kartki',10,0,0,{},'Bezpiecznie i wyraźnie.']]]};
+function plot(){
+ if(S.ch===1)return['📔 Zeszyt z pchlego targu','W pudle po butach leży zeszyt. „Teodor Lis, wiersze”. Lis zniknął czterdzieści lat temu.',[
+   ['Czytam i zachowuję (4 nowe wersy)',10,0,0,{},'Cztery wersy Lisa są już w twoim notesie. Ktoś dopisał na marginesie: „Zapytaj Zenona”.'],
+   ['Oddaję do biblioteki Krysi',10,0,0,{kry:1},'Krysia blednie. „Znałam go. Zapytaj Zenona”.']]];
+ if(S.ch===2)return['🗄️ Archiwum redakcji','Stara recenzja zniszczyła Teodora Lisa. Podpis: Zenon Przecinek. „Byłem młody i chciałem etatu”.',[
+   ['Opisuję całą prawdę',45,0,10,{zen:-3,kry:1},'Miasto wrze. Zenon przez dzień nie odbiera, potem wysyła jedno słowo: „Słusznie”.'],
+   ['Pozwalam Zenonowi naprawić to po swojemu',15,0,0,{zen:2},'Zenon siada do pierwszych przeprosin w swojej karierze.']]];
+ return['🕯️ Starszy pan w bufecie',(S.plot[1]===0?'„Czytałem pana artykuł” ':'„Zenon do mnie napisał” ')+'– mówi. To Teodor Lis. Żyje i trzęsą mu się ręce.',[
+   ['Zapraszam go na scenę',50,0,0,{kry:2,zen:1},'Zgadza się, pod warunkiem że staniesz obok.'],
+   ['Szanuję jego spokój',20,0,0,{kry:1},'Pije herbatę i słucha cię zza kulis.']]];
+}
+const POOL2=[
+ ()=>['🎷 Sąsiad z saksofonem','Ćwiczy od północy.',[
+   ['Kupuję zatyczki',20,-20,0,{},'Wyspany piszesz ostrzej.'],
+   ['Robimy duet',30,0,0,{mak:1},'Jazz i rym. Sąsiedzi wzywają straż miejską.']]],
+ ()=>['🎩 Kółko literackie','Zapraszają do stolika, przy którym nikt nie płaci.',[
+   ['Siadam z nimi',35,0,0,{zen:1,kry:-1},'Poznajesz dwunastu prezesów niczego.'],
+   ['Wolę bar mleczny',15,0,0,{kry:1},'Kucharka daje dokładkę.']]],
+ ()=>['📺 Telewizja śniadaniowa','Potrzebują rymu do jajecznicy.',[
+   ['Idę na kanapę',35,20,0,{mak:1},'Rymujesz na żywo między pogodą a psem.',1],
+   ['Nie o tej godzinie',10,0,0,{zen:1},'Śpisz z godnością.']]],
+ ()=>['📋 Ktoś skopiował twój wers','Znany stołeczny autor wydał go jako swój.',[
+   ['Wynajmuję prawnika',40,-30,0,{},'Autor przeprasza drobnym drukiem.'],
+   ['Dziękuję mu publicznie za gust',20,0,0,{mak:1},'Internet staje po twojej stronie.']]],
+ ()=>['🏢 Hymn dla korporacji','„Synergia” ma się znaleźć w refrenie.',[
+   ['Biorę',-10,80,0,{zen:-1},'Dwieście osób śpiewa to z musu.',1],
+   ['Nie rymuję z synergią',25,0,0,{zen:1},'To zdanie cytują szerzej niż wiersze.']]],
+ anon=>['🎟️ Kontrola w tramwaju','Bilet został w drugiej kurtce.',[
+   ['Płacę mandat',0,-25,0,{},'Boli, ale krótko.'],
+   ['Recytuję kontrolerowi',15,0,anon?10:0,{},'Puszcza cię, byle już skończyć.']]]];
+const POOL3=[
+ ()=>['⛈️ Burza nad polem','Namioty odlatują.',[
+   ['Ratuję namiot Krysi',20,0,0,{kry:2},'Mokrzy, ale razem.'],
+   ['Ratuję notes',30,0,0,{kry:-1},'Suchy notes, chłodne spojrzenia.']]],
+ ()=>['🥤 Sponsor napojów','Dobrze zapłaci za „orzeźwienie” w poincie.',[
+   ['Wplatam hasło',-10,90,0,{zen:-1},'Wers ląduje na puszce.',1],
+   ['Odmawiam',35,0,0,{zen:1},'Publiczność pije wodę i bije brawo.']]],
+ ()=>['🍷 Kolacja z jury','Nieoficjalna, przy długim stole.',[
+   ['Idę i chwalę ich tomiki',40,0,0,{zen:-1},'Wszyscy są nagle twoimi przyjaciółmi.',1],
+   ['Jem kiełbasę przy ognisku',20,0,0,{kry:1},'Dostajesz trzy dobre rady i jedną musztardę.']]],
+ ()=>['🧒 Warsztaty dla dzieci','Brakuje prowadzącego.',[
+   ['Prowadzę',35,0,0,{kry:1},'Powstaje arcydzieło o smoku i zupie.'],
+   ['Biorę fuchę przy nagłośnieniu',0,40,0,{},'Kable też mają swój rytm.']]],
+ anon=>['🎤 Wywiad dla radia','„O czym naprawdę są pana, pani wiersze?”',[
+   ['Odpowiadam szczerze',40,0,anon?15:0,{kry:1},'Po audycji dzwoni ktoś, kto płakał.'],
+   ['„O rymach”',20,0,0,{zen:1},'Tajemnica sprzedaje się dobrze.']]],
+ ()=>['👕 Koszulki z twoim wersem','Ktoś sprzedaje je bez pytania.',[
+   ['Żądam udziału',0,60,0,{mak:1},'Poezja pierwszy raz płaci rachunki.'],
+   ['Niech noszą',30,0,0,{},'Pół festiwalu chodzi z twoim zdaniem na plecach.']]]];
+function event(d){
+ const anon=S.face==='no'&&!S.shown;
+ if(d===2)return plot();
+ const slot=[4,5].indexOf(d);
+ if(slot>=0){const pool=[POOL,POOL2,POOL3][S.ch-1];return(pool[S.deck[(S.ch-1)*2+slot]]||pool[slot])(anon)}
+ if(S.ch===2)return STORY2[d]; if(S.ch===3)return STORY3[d];
+ if(d===3)return['📚 Biblioteka Krysi','„Chcą ją zamknąć i zrobić punkt odbioru paczek”.',[
+   ['Robię wieczór w obronie biblioteki',5,-10,0,{kry:2},'Przychodzi dziewięć osób. To o dwie więcej niż zwykle.'],
+   ['Nie teraz, mam swoje wiersze',0,10,0,{kry:-1},'Krysia kiwa głową. Sernika dziś nie ma.']]];
+ if(d===7)return['🗝️ Szuflada Maksa','Maks pokazuje ci wiersze, których nigdy nie wrzucił. Są poważne. I dobre.',[
+   ['Pomagam mu je wydać',-10,0,0,{mak:3},'Maks milczy długo, pierwszy raz bez telefonu w ręce.'],
+   ['Wyśmiewam go publicznie',25,0,0,{mak:-3,kry:-1},'Śmieją się wszyscy oprócz Maksa.']]];
+ if(d===6){const ok=S.fame>=220;return['✉️ Redaktorka Halina','Po trzech miesiącach (w grze: pięć dni) przychodzi koperta.',[
+   ok?['Otwieram: „Wydajemy tomik!”',35,30,0,{},'Tomik idzie do druku. Nakład: 200 sztuk.']
+     :['Otwieram: „Jeszcze nie teraz”',0,0,0,{},'Halina prosi o więcej i lepiej. Potrzeba było 220 ⭐.']]]}
+}
+const PAY=30,RENT_DAYS=[3,5,7];
+function nextDay(){
+ S.pick=[];S.rentMsg='';
+ if(S.day>=7){
+  if(S.ch===1)S.libSaved=S.lib&&S.fame>=250;
+  const g=CHAPTERS[S.ch].gate;
+  S.scr=g&&S.fame>=g?'chapter':(S.face==='no'&&!S.shown)?'reveal':'end';return}
+ S.day++;
+ if(RENT_DAYS.includes(S.day)){
+  const RENT=CHAPTERS[S.ch].rent;
+  if(S.coins>=RENT){S.coins-=RENT;S.rentMsg=`🏠 Czynsz zapłacony: −${RENT} 🪙.`}
+  else{S.coins=0;S.fame=Math.max(0,S.fame-20);S.rentMsg='🏠 Brakło na czynsz. Gospodyni krzyczy o tym na całą klatkę: −20 ⭐, portfel pusty.'}
+ }
+ if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true}
+ S.scr=event(S.day)?'event':'place';
+}
+const rentInfo=()=>{const d=RENT_DAYS.find(d=>d>S.day);return d?`<p class="m">🏠 Czynsz ${CHAPTERS[S.ch].rent} 🪙 rano w dniu ${d}.</p>`:''};
+function choose(n){
+ const [,f,c,r,rel,txt,sell]=event(S.day)[2][n];
+ if(sell)S.sell++;
+ if(S.day===2){S.plot[S.ch-1]=n;if(S.ch===1&&n===0)S.bag.push(LIS,LIS+1,LIS+2,LIS+3)}
+ if(S.ch===1&&S.day===6&&S.fame>=220)S.book=true;
+ if(S.ch===1&&S.day===3)S.lib=n===0;
+ if(S.ch===1&&S.day===7)S.friend=n===0;
+ S.fame=Math.max(0,S.fame+f);S.coins=Math.max(0,S.coins+c);
+ if(S.face==='no'&&!S.shown)S.risk=Math.min(100,S.risk+(S.own.includes('maska')?Math.round(r/2):r));
+ for(const k in rel)S.rel[k]+=rel[k];
+ S.news=txt;S.scr='place';
+}
+
+const COVERS=[['Bordo','#6e1f2a','#f6e9d8'],['Atrament','#1f2d4d','#e8ecf5'],['Szałwia','#4f6350','#f2f1e4']];
+const fates=()=>[S.libSaved?'📚 Biblioteka ocalała. Twoje nazwisko pomogło.':S.lib?'📚 Biblioteka przegrała, ale wieczorki przeniosły się do kuchni Krysi.':'📚 W bibliotece działa dziś punkt odbioru paczek.',S.friend?'🗝️ Maks wydał poważny tomik. W dedykacji jesteś ty.':'🗝️ Maks zamknął szufladę i wrócił do zachodów słońca.'].join('<br>');
+const saga=()=>S.plot[2]===0?'🕯️ Teodor Lis przeczytał ostatni wiersz, stojąc obok ciebie.':S.plot[2]===1?'🕯️ Teodor wyjechał rannym autobusem. Zostawił ci swoje pióro.':S.plot.length?'📔 Historia Teodora Lisa wciąż czeka na zakończenie.':'';
+function ending(){
+ if(S.caught)return['Zdemaskowany skandalista','Maska spadła w najgorszej chwili. Czytają cię wszyscy, kłaniają się nieliczni.'];
+ if(S.sell>=4)return['Urzędowy wieszcz','Chałtury, pieczątki, dyplom. Masz etat od przecinania wstęg.'];
+ if(S.fame>=1700)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
+ if(S.fame>=1200)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
+ if(S.fame>=600)return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
+ return['Poeta zapomniany','Notes ląduje w szufladzie. Może za sto lat ktoś go znajdzie.'];
+}
+const book=()=>S.sel.map(n=>poemText(S.poems[n])).join('\n\n* * *\n\n');
+
+const ICONS={n:'🌿',d:'🌀',s:'😏',o:'👤'};
+const tile=i=>(i>=BASE?'✍️ ':'')+esc(V[i][0])+` <span class="m">${[...V[i][2]].map(t=>ICONS[t]).join('')} ‑${V[i][3]}</span>`;
+const legend='<p class="m">🌿 natura i uczucia · 🌀 dziwne · 😏 kpina · 👤 osobiste · końcówka = rym</p>';
+function guide(){
+ const mine={rom:'wersy 🌿',kla:'rymujące się końcówki',awa:'wersy 🌀 i trzy różne miejsca',sat:'wersy 😏'}[S.style];
+ return`<div class="say m"><b>Twój styl:</b> ${mine}<br><b>Puenta:</b> ostatni wers ma 🌀, 😏 lub 👤, którego nie mają dwa pierwsze<br><b>Klamra:</b> pierwszy i ostatni się rymują<br><b>Zenon:</b> lubi rym<br><b>Maks:</b> nie lubi 🌀 ani 😏<br><b>Krysia:</b> lubi 🌿 i 👤, nie lubi powtórek${S.face==='no'&&!S.shown?'<br><b>Uwaga:</b> 👤 i 😏 zwiększają ryzyko':''}</div>`;
+}
+
+const SAVE='poeta-zapis',FOUND='poeta-zakonczenia';
+const ENDS=['Legenda miasta','Głos pokolenia','Obiecujące pióro','Poeta zapomniany','Urzędowy wieszcz','Zdemaskowany skandalista'];
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let found=load(FOUND);found=Array.isArray(found)?found:[];
+const album=()=>`<p class="m">Odkryte zakończenia: ${found.length}/${ENDS.length}<br>${ENDS.map(n=>found.includes(n)?'✅ '+n:'❔ ???').join('<br>')}</p>`;
+function keepSave(){
+ if(S.scr==='end'||S.scr==='book'){const n=ending()[0];if(!found.includes(n)){found.push(n);store(FOUND,found)}}
+ if(S.scr!=='menu')store(SAVE,S);
+}
+
+// Proste własne rysunki miejsc
+const svg=(bg,body)=>`<svg class="art" viewBox="0 0 320 110" aria-hidden="true"><rect width="320" height="110" fill="${bg}"/>${body}</svg>`;
+const rc=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const ci=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const ln=(d,c,w=3)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+const ART={
+ kaw:svg('#5b3a33',rc(20,12,70,55,'#f2c979',4)+ln('M55 12V67M20 40H90','#5b3a33')+ln('M230 0V28','#2b1d1a',2)+'<path d="M212 44q18-30 36 0z" fill="#f2c979"/>'+rc(0,86,320,24,'#33211d')+rc(140,62,36,26,'#f6efe2',6)+ln('M176 68q14 2 0 13','#f6efe2',4)+ln('M150 52q-8-9 0-17M164 52q-8-9 0-17','#e8d9c4',2)+rc(205,80,70,6,'#f6efe2')+ln('M213 77h48','#5b3a33',1)),
+ park:svg('#a9c9d6',ci(270,26,15,'#fbe6a2')+'<path d="M0 82Q80 60 170 80T320 74V110H0z" fill="#6f9160"/>'+rc(54,50,8,36,'#5d4330')+ci(58,40,26,'#46704a')+ci(38,54,16,'#46704a')+ci(80,52,18,'#54804f')+rc(150,72,90,6,'#7a4a2c',2)+rc(150,60,90,6,'#7a4a2c',2)+ln('M158 62V94M232 62V94','#4a2f1e')+'<ellipse cx="282" cy="97" rx="32" ry="9" fill="#7fb0c4"/>'+ci(280,91,6,'#fff')+ci(287,85,4,'#fff')+ln('M291 86h5','#e59a2f')),
+ targ:svg('#e9c9a0',rc(30,40,110,50,'#8a5a3b')+rc(180,40,110,50,'#7b4f36')+[0,1,2,3,4].map(i=>rc(24+i*24,20,24,22,i%2?'#f6efe2':'#a63d40')+rc(174+i*24,20,24,22,i%2?'#f6efe2':'#3f6f6a')).join('')+[0,1,2,3,4,5].map(i=>ci(45+i*16,66,8,'#c0392b')+ci(195+i*16,66,8,'#d8a531')).join('')+rc(0,90,320,20,'#9d8568')),
+ dw:svg('#1d2440',ci(40,24,11,'#f3ecd0')+ci(46,20,10,'#1d2440')+[90,140,205,280,300].map((x,i)=>ci(x,14+i*7%24,1.5,'#fff')).join('')+rc(70,46,190,40,'#3d4a6e',10)+[0,1,2,3,4].map(i=>rc(82+i*34,54,24,16,'#f2c979',3)).join('')+ci(105,88,7,'#11162a')+ci(225,88,7,'#11162a')+ln('M0 97H320','#9aa3bd',2)+ln('M288 97V40','#9aa3bd')+ci(288,36,7,'#fbe6a2')),
+ red:svg('#cbbfa8',rc(0,84,320,26,'#6b5a48')+rc(70,60,180,24,'#8a6a4a')+[0,1,2].map(i=>rc(90+i*46,40-i*6,34,22+i*6,'#fffdf8')+ln(`M${96+i*46} ${48-i*6}h22M${96+i*46} ${54-i*6}h18`,'#776b60',2)).join('')+ci(280,30,14,'#fbe6a2')+ln('M280 44V84','#4a3b2e')),
+ bar:svg('#bcd3c6',rc(20,14,90,30,'#fffdf8',3)+ln('M30 24h70M30 34h50','#3f6f6a')+rc(0,82,320,28,'#8a6a4a')+[150,215,270].map(x=>'<ellipse cx="'+x+'" cy="78" rx="26" ry="9" fill="#fffdf8"/>'+ln(`M${x-6} 64q-6-9 0-18M${x+8} 64q-6-9 0-18`,'#fff',2)).join('')),
+ metro:svg('#2b2f36',rc(20,28,280,58,'#c94f3d',14)+[0,1,2,3,4,5].map(i=>rc(38+i*43,40,30,24,'#f2e7b5',4)).join('')+ln('M0 96H320','#9aa3bd')+ln('M0 12H320','#f2c979',2)),
+ scena:svg('#3a1f3f','<path d="M70 0L20 92H130zM250 0L190 92H300z" fill="#f2c979" opacity=".35"/>'+rc(0,88,320,22,'#6b4a2f')+ln('M160 88V46','#ddd')+ci(160,42,8,'#ddd')+[30,62,94,226,258,290].map(x=>ci(x,104,11,'#1c1220')).join('')),
+ namiot:svg('#17253a',ci(270,24,11,'#f3ecd0')+[30,80,140,200,240].map((x,i)=>ci(x,12+i*9%26,1.5,'#fff')).join('')+rc(0,88,320,22,'#25402c')+'<path d="M40 90L90 40L140 90zM190 90L230 52L270 90z" fill="#d8a531"/><path d="M78 90L90 66L102 90z" fill="#5b3a33"/><path d="M160 90q-10-14 4-28q0 10 8 14q8 10-2 14z" fill="#e8683a"/>'),
+ bufet:svg('#7a3b45',rc(0,0,40,110,'#5a2a33')+rc(280,0,40,110,'#5a2a33')+rc(60,66,200,8,'#f6efe2')+rc(80,74,8,36,'#c9b79c')+rc(232,74,8,36,'#c9b79c')+rc(100,40,26,26,'#a9c9d6',4)+ln('M126 46q14 4 0 14','#a9c9d6',4)+ci(175,60,7,'#d8a531')+ci(192,60,7,'#d8a531')+ci(210,60,7,'#d8a531')),
+ start:svg('#2f2a4a',ci(262,28,16,'#f3ecd0')+ci(270,23,14,'#2f2a4a')+rc(104,12,92,40,'#f6efe2')+ln('M116 24h60M116 33h68M116 42h42','#776b60',2)+rc(84,48,132,44,'#8c2f39',10)+[0,1,2,3,4,5].map(i=>ci(104+i*18,66,5,'#f6efe2')+ci(113+i*18,79,5,'#f6efe2')).join('')+rc(0,92,320,18,'#1c1930'))};
+
+// Dźwięki tworzone w przeglądarce, bez plików
+let ac=null,loop=[],timer=null,playing=null,quiet=false;
+try{quiet=localStorage.getItem('poeta-cisza')==='1'}catch(e){}
+function audio(){if(quiet)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=ac||new C();if(ac.state==='suspended')ac.resume();return ac}
+function noise(sec,freq,vol,looped){const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*sec,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(looped?1:1-i/d.length);const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=b;src.loop=looped;f.type=looped?'lowpass':'bandpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f).connect(g).connect(a.destination);src.start();return src}
+function tone(freq,dur,vol,at=0,to){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.frequency.setValueAtTime(freq,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)}
+const clack=()=>noise(.05,1800+Math.random()*900,.5,false);
+const bell=()=>{tone(1568,.7,.12);tone(2093,.9,.07,.05)};
+const AMB={kaw:[500,.05,()=>tone(2600+Math.random()*600,.12,.04)],park:[900,.015,()=>{for(let i=0;i<3;i++)tone(2800,.1,.04,i*.13,3800)}],targ:[1100,.06,()=>tone(180+Math.random()*200,.25,.04,0,260)],dw:[180,.18,()=>{tone(660,.5,.06);tone(523,.8,.06,.4)}]};
+function ambient(spot){
+ const want=quiet?null:spot;if(want===playing)return;
+ loop.forEach(x=>x.stop());loop=[];clearInterval(timer);playing=want;
+ if(!want||!audio())return;
+ const[f,v,extra]=AMB[{red:'kaw',bar:'kaw',metro:'dw',scena:'targ',namiot:'park',bufet:'kaw'}[want]||want];loop=[noise(2,f,v,true)];extra();timer=setInterval(extra,2600);
+}
+
+// Własne wersy: trafiają na koniec listy V i są zapisane w S.mine
+V.push(...[['Skreślili mnie dzisiaj rano','red','so'],
+['Wszystko już wydrukowano','red','s'],
+['Redaktor mówi: za długie','red','s'],
+['Wraca do kawy po drugie','red','sd'],
+['Drukarnia szumi jak rzeka','red','nd'],
+['Rękopis na wyrok czeka','red','no'],
+['W koszu śpi piękna metafora','red','d'],
+['Na nowy tytuł już pora','red','n'],
+['Pierogi stygną na ladzie','bar','n'],
+['Smutek się obok mnie kładzie','bar','no'],
+['Zupa się śmieje z poety','bar','ds'],
+['Kompot zna wszystkie sekrety','bar','d'],
+['Tęsknię za domem przy kasie','bar','no'],
+['Każdy był mistrzem w swym czasie','bar','s'],
+['Profesor prosi o dokładkę','bar','s'],
+['Ktoś zgubił tu życia zagadkę','bar','nd'],
+['Tłum płynie jak ciemna rzeka','metro','n'],
+['Nikt na nikogo nie czeka','metro','no'],
+['Samotność ciężko tu dyszy','metro','nd'],
+['Ktoś płacze i nikt nie słyszy','metro','n'],
+['Plakat obiecuje nam raj','metro','sd'],
+['Bilet mam tylko na maj','metro','do'],
+['Miasto mnie zna tylko z twarzy','metro','o'],
+['Wagon o niczym nie marzy','metro','d'],
+['Światło mnie pyta, kim jestem','scena','no'],
+['Cisza odpowiada gestem','scena','nd'],
+['Jury udaje, że czuje','scena','s'],
+['Sponsor sponsorom dziękuje','scena','s'],
+['Brawa spadają jak deszcz','scena','n'],
+['Od tremy przechodzi dreszcz','scena','o'],
+['Kurtyna chce iść do domu','scena','d'],
+['Mówię, a nie wiem już komu','scena','no'],
+['Rosa na śledziu i twarzy','namiot','nd'],
+['Nocą każdy o czymś marzy','namiot','n'],
+['Gitara wyje o północy','namiot','s'],
+['Komar nie daje mi w nocy','namiot','so'],
+['Kiełbasa skwierczy o wolności','namiot','sd'],
+['Bolą mnie wiersze i kości','namiot','o'],
+['Gwiazdy przeciekają przez dach','namiot','nd'],
+['Obudził mnie własny strach','namiot','no'],
+['Laureat kradnie mi bułkę','bufet','so'],
+['Chowam swój dyplom na półkę','bufet','o'],
+['Sława to zimna herbata','bufet','n'],
+['Rywal udaje dziś brata','bufet','s'],
+['Autografy na serwetkach','bufet','o'],
+['Cała prawda w etykietkach','bufet','sd'],
+['Dzbanek zna werdykt od rana','bufet','d'],
+['Kanapka czeka nieznana','bufet','d']].map(v=>[...v,rhyme(v[0])]));
+// Wersy z zeszytu Teodora Lisa (wątek główny)
+const LIS=V.length;
+V.push(...[['Kto mnie znajdzie po latach','lis','o'],['Nie szukaj mnie w kwiatach','lis','n'],['Milczę dłużej niż kamień','lis','no'],['Oddaję ci swój płomień','lis','nd']].map(v=>[...v,rhyme(v[0])]));
+const BASE=V.length;
+const syncMine=()=>{V.length=BASE;V.push(...S.mine)};
+function rhyme(t){
+ const w=(t.toLowerCase().match(/\p{L}+/gu)||['']).pop().replace(/ó/g,'u');
+ const at=[];for(let i=0;i<w.length;i++){if(!'aąeęiouy'.includes(w[i]))continue;if(w[i]==='i'&&'aąeęou'.includes(w[i+1]||'-'))continue;at.push(i)}
+ return at.length?w.slice(at[Math.max(0,at.length-2)]):w;
+}
+const ownForm=()=>S.ownDay===S.day?'':`<div class="say"><b>✍️ Twój wers</b> <span class="m">(raz dziennie)</span><input id="own" maxlength="60" placeholder="Wpisz własną linijkę" value="${esc(S.draft)}"><p class="m">Jaki ma nastrój? Możesz pominąć.</p><div class="moods">${Object.entries(ICONS).map(([k,v])=>`<button class="${S.mood===k?'on':''}" data-a="mood:${k}">${v} ${{n:'uczucia',d:'dziwny',s:'kpina',o:'osobisty'}[k]}</button>`).join('')}</div>${btn('Dodaj do notesu','add')}</div>`;
+
+function render(){
+ let h='';
+ if(S.scr==='menu'){
+  h=`<h1>Symulator poety</h1><p>Masz rozpoczętą grę: ${esc(S.name)}, rozdział ${S.ch}, dzień ${S.day}/7.</p>${btn('Kontynuuj','resume','go')}${btn('Nowa gra (kasuje tę)','again')}${album()}`;
+ }else if(S.scr==='start'){
+  h=`<h1>Symulator poety</h1><p class="m">Trzy rozdziały po 7 dni: miasteczko, stolica i festiwal. Zacznij od miasta, które cię jeszcze nie zna.</p>
+  <h2>Pseudonim</h2><input id="nm" maxlength="30" placeholder="np. Kleks" value="${esc(S.name)}">
+  <h2>Styl</h2>${Object.entries(STYLES).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'style:'+k,S.style===k?'on':'')).join('')}
+  <h2>Twarz</h2>${btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')}
+  ${btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'')}
+  ${btn('Zaczynam','begin','go',!(S.style&&S.face))}${found.length?album():''}`;
+ }else if(S.scr==='event'){
+  const ev=event(S.day);
+  h=hud()+`<h2>${ev[0]}</h2><p>${ev[1]}</p>`+ev[2].map((o,n)=>btn(o[0]+(o[2]<0?` (${-o[2]} 🪙)`:''),'ev:'+n,'',S.coins<-o[2])).join('');
+ }else if(S.scr==='place'){
+  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${S.day===3&&S.ch===1?'<p>⚔️ Maks Viral wyzywa cię na pojedynek dziś wieczorem!</p>':S.day===7&&S.ch===3?'<p>🏆 Dziś wieczorem Wielki slam!</p>':''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(S.day===3&&S.ch===1?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop');
+ }else if(S.scr==='tomik'){
+  h=`<h2>Twój tomik</h2><p>Tytuł</p><input id="ttl" maxlength="40" placeholder="np. Kawa stygnie" value="${esc(S.ttl)}"><p>Okładka</p>${COVERS.map((c,n)=>btn(c[0],'cover:'+n,S.cover===n?'on':'')).join('')}<p>Wybierz 3 wiersze (${S.sel.length}/3)</p>${S.poems.map((ids,n)=>btn(`<span class="m">${S.pdays[n]||n+1}</span><br>${poemHtml(ids).replace(/\n/g,'<br>')}`,'pp:'+n,S.sel.includes(n)?'on':'')).join('')}${btn('Wydaję tomik','print','go',S.sel.length!==3)}`;
+ }else if(S.scr==='book'){
+  const c=COVERS[S.cover];
+  h=`<div class="poem" style="background:${c[1]};color:${c[2]};text-align:center;padding:60px 18px">${esc(S.name)}<br><br><span style="font-size:30px">${esc(S.ttl.trim()||'Bez tytułu')}</span><br><br>${ending()[0]}</div>${S.sel.map(n=>`<div class="poem">${poemHtml(S.poems[n])}</div>`).join('')}${btn('Kopiuj tomik','copybook')}${btn('Zmień tomik','tomik')}${btn('Zagraj jeszcze raz','again','go')}`;
+ }else if(S.scr==='card'){
+  const c=COVERS[S.cover];
+  h=`<div class="card" style="background:${c[1]};color:${c[2]}">${ART.start}<div class="verse">${poemHtml(S.card)}</div><div>— ${esc(S.name)}</div><small>Symulator poety</small></div><p class="m">Zrób zrzut ekranu i opublikuj.</p><div class="moods">${COVERS.map((k,n)=>`<button class="${S.cover===n?'on':''}" data-a="cover:${n}">${k[0]}</button>`).join('')}</div>${btn('Wróć','uncard','go')}`;
+ }else if(S.scr==='chapter'){
+  const n=CHAPTERS[S.ch+1];
+  h=`<h1>Rozdział ${S.ch+1}: ${n.name}</h1><p>${n.intro}</p><p>⭐ ${S.fame}, 🪙 ${S.coins}</p><p class="m">Czynsz ${n.rent} 🪙, ale za wiersze płacą więcej.</p>${btn('Ruszam dalej','move','go')}`;
+ }else if(S.scr==='shop'){
+  h=hud()+'<h2>Sklep</h2>'+Object.entries(SHOP).filter(([k])=>k!=='maska'||(S.face==='no'&&!S.shown)).map(([k,v])=>{const has=S.own.includes(k);return btn(`<b>${v[0]}</b> · ${has?'kupione':v[2]+' 🪙'}<br><span class="m">${v[1]}</span>`,'buy:'+k,'',has||S.coins<v[2])}).join('')+btn('Wracam','back','go');
+ }else if(S.scr==='gather'){
+  h=hud()+`<h2>Co zapisujesz w notesie?</h2><p class="m">Wybierz ${limit()} wersy.</p>${legend}`+S.offer.map(i=>btn(tile(i),'take:'+i,S.pick.includes(i)?'on':'')).join('')+btn('Wracam pisać','home','go',S.pick.length!==limit());
+ }else if(S.scr==='write'){
+  h=hud()+`<h2>Wieczór. Ułóż 3 wersy</h2><p class="m">Stukaj wersy w kolejności, w jakiej mają stać.</p>${S.day===1&&S.ch===1?guide():btn(S.help?'Ukryj ściągę':'❓ Kto co lubi','help')+(S.help?guide():'')}${legend}<div class="poem">${S.pick.length?poemHtml(S.pick):'<span class="m">Stukaj w wersy poniżej…</span>'}</div>`+btn('Opublikuj','publish','go',S.pick.length!==3)+ownForm()+S.bag.map(i=>btn(tile(i),'line:'+i,S.pick.includes(i)?'on':'')).join('');
+ }else if(S.scr==='result'){
+  const L=S.last;
+  h=hud()+`<h2>Reakcje</h2><div class="poem">${poemHtml(L.ids)}<br><span class="m">— ${esc(S.name)}</span></div><p>${L.why}</p>${L.talk||''}<p class="m">${(L.parts||[]).map(([t,n])=>`${t}: ${n>0?'+':''}${n}`).join('<br>')}</p><p><b>Razem +${L.p} ⭐ &nbsp; +${L.c} 🪙</b></p>${L.un?'<p><b>Zdemaskowano cię!</b> Kelner rozpoznał twój charakter pisma. Miasto huczy.</p>':''}${btn('🖼️ Zrób kartkę','card:last')}${btn(S.day<7?'Następny dzień':'Zamknij rozdział','next','go')}`;
+ }else if(S.scr==='reveal'){
+  h=hud()+`<h2>Ostatni wieczór</h2><p>Sala jest pełna. Wszyscy pytają, kim jest ${esc(S.name)}.</p>`+btn('Zdejmuję maskę','unmask')+btn('Zostaję tajemnicą','keep');
+ }else{
+  const[title,desc]=ending();
+  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
+ }
+ keepSave();
+ const pic=S.scr==='gather'?ART[S.spot]:(S.scr==='start'||S.scr==='menu')?ART.start:'';
+ $.innerHTML=pic?pic+h:h;
+ ambient(S.scr==='gather'?S.spot:null);
+}
+
+$.addEventListener('input',e=>{if(e.target.id==='own')S.draft=e.target.value;if(e.target.id==='nm')S.name=e.target.value;if(e.target.id==='ttl')S.ttl=e.target.value});
+$.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const [a,x]=b.dataset.a.split(':');let keepScroll=false;
+ const toggle=i=>{const at=S.pick.indexOf(i);if(at>=0)S.pick.splice(at,1);else if(S.pick.length<limit())S.pick.push(i)};
+ if(a==='style'){S.style=x;keepScroll=true}
+ if(a==='face'){S.face=x;keepScroll=true}
+ if(a==='begin'){S.name=S.name.trim()||'Anonim';S.scr='place';S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2))}
+ if(a==='ev')choose(+x);
+ if(a==='tomik')S.scr='tomik';
+ if(a==='cover'){S.cover=+x;keepScroll=true}
+ if(a==='pp'){const at=S.sel.indexOf(+x);if(at>=0)S.sel.splice(at,1);else if(S.sel.length<3)S.sel.push(+x);keepScroll=true}
+ if(a==='print')S.scr='book';
+ if(a==='copybook'){navigator.clipboard?.writeText((S.ttl.trim()||'Bez tytułu')+'\n'+S.name+'\n\n'+book()).then(()=>b.textContent='Skopiowano').catch(()=>b.textContent='Zaznacz tekst i skopiuj ręcznie');return}
+ if(a==='help'){S.help=!S.help;keepScroll=true}
+ if(a==='resume')S.scr=S.back;
+ if(a==='snd'){quiet=!quiet;try{localStorage.setItem('poeta-cisza',quiet?'1':'0')}catch(e){}keepScroll=true}
+ if(a==='take'||a==='line')clack();
+ if(a==='publish')bell();
+ if(a==='mood'){S.mood=S.mood===x?'':x;keepScroll=true}
+ if(a==='add'){const t=S.draft.trim();if(!t||S.ownDay===S.day)return;
+  S.mine.push([t,'moje',S.mood,rhyme(t)]);syncMine();const i=V.length-1;S.bag.push(i);if(S.pick.length<3)S.pick.push(i);
+  S.ownDay=S.day;S.draft='';S.mood='';keepScroll=true;clack()}
+ if(a==='card'){S.card=[...S[x].ids];S.cardBack=S.scr;S.scr='card'}
+ if(a==='uncard')S.scr=S.cardBack;
+ if(a==='move'){S.ch++;S.day=1;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
+ if(a==='shop')S.scr='shop';
+ if(a==='back')S.scr='place';
+ if(a==='buy'&&!S.own.includes(x)&&S.coins>=SHOP[x][2]){S.coins-=SHOP[x][2];S.own.push(x);if(x==='maska')S.risk=Math.round(S.risk*.7);keepScroll=true}
+ if(a==='go'){S.spot=x;S.news='';const all=shuffle(V.map((v,i)=>i).filter(i=>V[i][1]===x));S.offer=[...all.filter(i=>!S.bag.includes(i)),...all.filter(i=>S.bag.includes(i))].slice(0,limit()===3&&!S.own.includes('notes')?5:6);S.pick=[];S.scr='gather'}
+ if(a==='take'){toggle(+x);keepScroll=true}
+ if(a==='home'){S.bag=[...new Set([...S.bag,...S.pick])];S.pick=[];S.scr='write'}
+ if(a==='line'){toggle(+x);keepScroll=true}
+ if(a==='publish'){
+  S.poems.push([...S.pick]);S.pdays.push(`R${S.ch} · dzień ${S.day}`);S.rentMsg='';
+  const s=score(S.pick);s.ids=[...S.pick];react(S.pick,s);
+  S.fame+=s.p;S.coins+=s.c;S.risk=Math.min(100,S.risk+(S.own.includes('maska')?Math.round(s.r/2):s.r));
+  if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true;s.un=true}
+  if(!S.best||s.p>S.best.p)S.best=s;
+  S.last=s;S.scr='result'}
+ if(a==='next')nextDay();
+ if(a==='work'){S.coins+=PAY;S.news='';nextDay()}
+ if(a==='unmask'){const ok=S.fame>=900;S.fame+=ok?40:-20;S.end=ok?'Sala wstaje. Twoja twarz trafia na pierwsze strony.':'„To tylko ty?” Publiczność jest lekko zawiedziona.';S.shown=true;S.scr='end'}
+ if(a==='keep'){S.fame+=20;S.end='Wychodzisz tylnymi drzwiami. Legenda rośnie.';S.scr='end'}
+ if(a==='copy'){navigator.clipboard?.writeText(poemText(S.best.ids)+'\n— '+S.name).then(()=>b.textContent='Skopiowano').catch(()=>b.textContent='Zaznacz tekst i skopiuj ręcznie');return}
+ if(a==='again'){S=fresh();syncMine()}
+ const y=scrollY;render();scrollTo(0,keepScroll?y:0);
+});
+function start(d){if(d&&d.scr)S={...fresh(),...d};
+ else{const v=load(SAVE);S=fresh();
+  if(v&&v.ver===3&&v.scr!=='start'&&v.style){S={...S,...v};if(S.scr==='card')S.scr=S.cardBack;if(S.scr!=='end'&&S.scr!=='book'){S.back=S.scr;S.scr='menu'}}}syncMine();render()}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body>
+</html>
