@@ -70,7 +70,7 @@ const V=[
 ['Rozkład jazdy kłamie jak poseł','dw','s','oseł'],['Nocą tory liczą gwiazdy','dw','n','azdy']];
 const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['🚉 Dworzec nocą','Nowe miejsce i nowe wersy',50],maska:['🎭 Nowa maska','Ryzyko −30% i odtąd rośnie o połowę wolniej',30]};
 const limit=()=>S.scr==='gather'&&S.own.includes('notes')?4:3;
-const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:3,tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
 let S;
 const $=document.getElementById('app');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -93,16 +93,17 @@ function score(ids){
  if([...'sdo'].some(t=>l[2][2].includes(t)&&!l[0][2].includes(t)&&!l[1][2].includes(t))){add('Puenta',12);why.push('Mocna puenta!')}
  if(l[0][3]===l[2][3]){add('Klamra',8);why.push('Klamra: koniec rymuje się z początkiem.')}
  if(ids.some(i=>i>=BASE))add('Własny głos',5);
+ if(friend('zen')&&rh)add('Rada Zenona',5);
  if(!why.length)why.push('Grzeczne oklaski. Ktoś zamawia herbatę.');
  let r=0;
  if(S.face==='no'&&!S.shown){r=has('o')*7+(has('s')?3:0);if(has('s'))add('Anonimowa odwaga',6)}
  let c=Math.round(p/3);if(S.face==='yes'){c+=6;why.push('Po wieczorku autorskim kapelusz brzęczy.')}
- c=Math.round(c*CHAPTERS[S.ch].coin);
+ c=Math.round(c*CHAPTERS[S.ch].coin*(friend('mak')?1.2:1));
  return{p,c,r,parts,why:why.join(' ')};
 }
 
 const WHO={zen:'🧐 Krytyk Zenon Przecinek',mak:'😎 Maks Viral',kry:'📚 Pani Krysia'};
-const mood=n=>n>=2?'lubi cię':n<=-2?'ma cię dość':'obserwuje';
+const mood=n=>n>=9?'przyjaźń':n>=4?'znajomość':n>=2?'lubi cię':n<=-4?'wróg':n<=-2?'ma cię dość':'obserwuje';
 // Trzy postacie oceniają ten sam wiersz i pamiętają poprzedni
 function react(ids,s){
  const l=ids.map(i=>V[i]),has=t=>l.some(v=>v[2].includes(t)),rh=new Set(l.map(v=>v[3])).size<3,prev=S.prev,out=[];
@@ -117,6 +118,7 @@ function react(ids,s){
  const ev=[];
  if(S.rel.kry>=2&&!S.evening){S.evening=true;s.c+=20;ev.push('☕ <b>Krysia organizuje ci wieczorek'+(S.face==='no'?', a wiersze czyta za ciebie':'')+'.</b> +20 🪙')}
  if(S.rel.zen>=3&&!S.review){S.review=true;s.p+=20;s.parts.push(['Recenzja Zenona',20]);ev.push('📰 <b>Zenon pisze o tobie przychylną recenzję.</b> +20 ⭐')}
+ ev.push(...bonds());
  S.prev={ids:[...ids],rh};
  s.talk=out.map(([k,d,t])=>`<div class="say"><b>${WHO[k]}</b> <span class="m">· ${mood(S.rel[k])}</span><br>${t}</div>`).join('')+ev.map(e=>`<p>${e}</p>`).join('');
 }
@@ -263,14 +265,14 @@ function nextDay(){
   S.scr=g&&S.fame>=g?'chapter':(S.face==='no'&&!S.shown)?'reveal':'end';return}
  S.day++;
  if(RENT_DAYS.includes(S.day)){
-  const RENT=CHAPTERS[S.ch].rent;
+  const RENT=rent();
   if(S.coins>=RENT){S.coins-=RENT;S.rentMsg=`🏠 Czynsz zapłacony: −${RENT} 🪙.`}
   else{S.coins=0;S.fame=Math.max(0,S.fame-20);S.rentMsg='🏠 Brakło na czynsz. Gospodyni krzyczy o tym na całą klatkę: −20 ⭐, portfel pusty.'}
  }
  if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true}
  S.scr=event(S.day)?'event':'place';
 }
-const rentInfo=()=>{const d=RENT_DAYS.find(d=>d>S.day);return d?`<p class="m">🏠 Czynsz ${CHAPTERS[S.ch].rent} 🪙 rano w dniu ${d}.</p>`:''};
+const rentInfo=()=>{const d=RENT_DAYS.find(d=>d>S.day);return d?`<p class="m">🏠 Czynsz ${rent()} 🪙 rano w dniu ${d}.</p>`:''};
 function choose(n){
  const [,f,c,r,rel,txt,sell]=event(S.day)[2][n];
  if(sell)S.sell++;
@@ -281,7 +283,7 @@ function choose(n){
  S.fame=Math.max(0,S.fame+f);S.coins=Math.max(0,S.coins+c);
  if(S.face==='no'&&!S.shown)S.risk=Math.min(100,S.risk+(S.own.includes('maska')?Math.round(r/2):r));
  for(const k in rel)S.rel[k]+=rel[k];
- S.news=txt;S.scr='place';
+ S.news=[txt,...bonds()].join('<br>');S.scr='place';
 }
 
 const COVERS=[['Bordo','#6e1f2a','#f6e9d8'],['Atrament','#1f2d4d','#e8ecf5'],['Szałwia','#4f6350','#f2f1e4']];
@@ -402,6 +404,11 @@ V.push(...[['Skreślili mnie dzisiaj rano','red','so'],
 // Wersy z zeszytu Teodora Lisa (wątek główny)
 const LIS=V.length;
 V.push(...[['Kto mnie znajdzie po latach','lis','o'],['Nie szukaj mnie w kwiatach','lis','n'],['Milczę dłużej niż kamień','lis','no'],['Oddaję ci swój płomień','lis','nd']].map(v=>[...v,rhyme(v[0])]));
+// Wersy od przyjaciół: po dwa za znajomość i dwa za przyjaźń
+const GIFTS={zen:V.length,mak:V.length+4,kry:V.length+8};
+V.push(...[['Przecinek stoi tam, gdzie boli','n'],['Poeta milczy z własnej woli','o'],['Rym to nie ozdoba, to most','n'],['Napisz to jeszcze raz, wprost','s'],
+ ['Zachód bez filtra też płonie','n'],['Telefon stygnie mi w dłonie','no'],['Tysiąc serc i żadnej twarzy','o'],['O jednym liście się marzy','no'],
+ ['Sernik stygnie na parapecie','nd'],['Najlepsze wiersze są o lecie','n'],['Książka czeka, aż ją otworzysz','nd'],['Resztę sobie sam dotworzysz','o']].map(([t,g])=>[t,'przyj',g,rhyme(t)]));
 const BASE=V.length;
 const syncMine=()=>{V.length=BASE;V.push(...S.mine)};
 function rhyme(t){
@@ -432,7 +439,7 @@ function riposte(n){
  const d=S.duel,D=duelNow();d.pts+=3-n;d.msg=CROWD[3-n];d.r++;d.order=shuffle([0,1,2,3]);
  if(d.r<3)return;
  d.won=d.pts>=6;const k=d.won?D.win:-D.lose;S.fame=Math.max(0,S.fame+k);S.rel.mak+=D.rival.startsWith('Maks')?(d.won?-1:1):0;
- if(S.ch===3&&d.won)S.slam=true;d.gain=k;S.scr='duelend';
+ if(S.ch===3&&d.won)S.slam=true;d.msg=[d.msg,...bonds()].join('<br>');d.gain=k;S.scr='duelend';
 }
 
 // Samouczek: pokazuje się przed pierwszą grą, potem pod przyciskiem „Jak grać?”
@@ -440,9 +447,32 @@ const TUT=[
  ['🗺️ Twój dzień','<b>Rano</b> wybierasz miejsce i zbierasz wersy.<br><br><b>Wieczorem</b> układasz z nich wiersz i publikujesz.<br><br>Czasem po drodze coś się wydarzy i trzeba podjąć decyzję.'],
  ['✍️ Jak ułożyć wiersz','Stukaj wersy w kolejności. Stuknij drugi raz, żeby wers usunąć.<br><br><b>Rym</b> to ta sama końcówka, np. -anie.<br><b>Puenta</b> to zaskakujący ostatni wers: 🌀, 😏 albo 👤.<br><br>Raz dziennie możesz dopisać własny wers.'],
  ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.'],
- ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks nie lubi dziwactw i kpiny, Krysia lubi uczucia.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
+ ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks nie lubi dziwactw i kpiny, Krysia lubi uczucia.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>Dobre relacje dają nowe wersy i nagrody, zajrzyj do „Znajomych”.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
 let seen=load('poeta-samouczek')===1;
 const start1=()=>{S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2));S.scr='place'};
+
+// Relacje: poziom 1 od LV1 punktów, poziom 2 od LV2, niechęć od FOE w dół
+const LV1=4,LV2=9,FOE=-4,VISIT=10;
+const FRIENDS={
+ zen:{perk:'rymowany wiersz daje +5 ⭐',l1:'Zenon pożycza ci swój czerwony ołówek i dwa wersy z młodości.',l2:'Przechodzicie na „ty”. Zenon pokazuje, jak domknąć rym.',foe:'Zenon publikuje miażdżącą recenzję.',end:'🧐 Zenon napisał wstęp do twojego tomiku. Bez ani jednej złośliwości.'},
+ mak:{perk:'za wiersze dostajesz o 20% więcej monet',l1:'Maks wysyła ci dwa wersy o trzeciej w nocy. „Nie mów nikomu”.',l2:'Maks oznacza cię w filmiku i dzieli się sponsorem.',foe:'Maks nasyła na ciebie swoich fanów.',end:'😎 Ty i Maks czytacie razem raz w miesiącu. Bez kamer.'},
+ kry:{perk:'czynsz niższy o 15 🪙',l1:'Krysia pakuje ci sernik i dwa wersy z zeszytu po mamie.',l2:'Krysia znajduje ci tańszy pokój u swojej kuzynki.',foe:'',end:'📚 U Krysi zawsze czeka na ciebie krzesło i talerzyk.'}};
+const friend=k=>S.bonds[k]>=2;
+const rent=()=>CHAPTERS[S.ch].rent-(friend('kry')?15:0);
+function bonds(){
+ const out=[];
+ for(const k in FRIENDS){const F=FRIENDS[k];
+  for(const[lv,need,first]of[[1,LV1,0],[2,LV2,2]])if(S.bonds[k]<lv&&S.rel[k]>=need){S.bonds[k]=lv;S.bag=[...new Set([...S.bag,GIFTS[k]+first,GIFTS[k]+first+1])];
+   out.push(`🤝 <b>${lv===1?'Znajomość':'Przyjaźń'}:</b> ${F['l'+lv]} (+2 wersy${lv===2?', '+F.perk:''})`)}
+  if(F.foe&&!S.foe[k]&&S.rel[k]<=FOE){S.foe={...S.foe,[k]:true};S.fame=Math.max(0,S.fame-15);out.push(`💢 ${F.foe} −15 ⭐`)}
+ }
+ return out;
+}
+function visit(k){
+ const day=S.ch+'-'+S.day;if(S.visit===day||S.coins<VISIT)return;
+ S.coins-=VISIT;S.visit=day;S.rel[k]+=2;
+ S.news=[{zen:'Herbata z Zenonem. Poprawia ci przecinki i wyraźnie się cieszy.',mak:'Nagrywacie głupi filmik. Maks śmieje się naprawdę.',kry:'Sernik u Krysi. Wychodzisz z pełnym słoikiem zupy.'}[k],...bonds()].join('<br>');
+}
 
 function render(){
  let h='';
@@ -459,7 +489,7 @@ function render(){
   const ev=event(S.day);
   h=hud()+`<h2>${ev[0]}</h2><p>${ev[1]}</p>`+ev[2].map((o,n)=>btn(o[0]+(o[2]<0?` (${-o[2]} 🪙)`:''),'ev:'+n,'',S.coins<-o[2])).join('');
  }else if(S.scr==='place'){
-  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
+  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+btn('👥 Znajomi','friends')+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
  }else if(S.scr==='tomik'){
   h=`<h2>Twój tomik</h2><p>Tytuł</p><input id="ttl" maxlength="40" placeholder="np. Kawa stygnie" value="${esc(S.ttl)}"><p>Okładka</p>${COVERS.map((c,n)=>btn(c[0],'cover:'+n,S.cover===n?'on':'')).join('')}<p>Wybierz 3 wiersze (${S.sel.length}/3)</p>${S.poems.map((ids,n)=>btn(`<span class="m">${S.pdays[n]||n+1}</span><br>${poemHtml(ids).replace(/\n/g,'<br>')}`,'pp:'+n,S.sel.includes(n)?'on':'')).join('')}${btn('Wydaję tomik','print','go',S.sel.length!==3)}`;
  }else if(S.scr==='book'){
@@ -480,6 +510,9 @@ function render(){
  }else if(S.scr==='tut'){
   const[t,x]=TUT[S.tut],last=S.tut===TUT.length-1;
   h=`<p class="m">Samouczek ${S.tut+1}/${TUT.length}</p><h2>${t}</h2><div class="say">${x}</div>${btn(last?(S.tutBack?'Wracam':'Zaczynam grę'):'Dalej','tnext','go')}${S.tut?btn('Wstecz','tprev'):''}${last?'':btn(S.tutBack?'Zamknij':'Pomiń samouczek','tskip')}`;
+ }else if(S.scr==='friends'){
+  const today=S.visit===S.ch+'-'+S.day;
+  h=hud()+`<h2>Znajomi</h2><p class="m">Znajomość od ${LV1} punktów, przyjaźń od ${LV2}. Odwiedziny: raz dziennie, +2 punkty.</p>`+Object.entries(FRIENDS).map(([k,F])=>`<div class="say"><b>${WHO[k]}</b><br><span class="m">${mood(S.rel[k])} · ${S.rel[k]} pkt<br>Nagroda za przyjaźń: ${F.perk}${friend(k)?' ✅':''}</span>${btn(`Odwiedzam (${VISIT} 🪙)`,'visit:'+k,'',today||S.coins<VISIT)}</div>`).join('')+btn('Wracam','back','go');
  }else if(S.scr==='shop'){
   h=hud()+'<h2>Sklep</h2>'+Object.entries(SHOP).filter(([k])=>k!=='maska'||(S.face==='no'&&!S.shown)).map(([k,v])=>{const has=S.own.includes(k);return btn(`<b>${v[0]}</b> · ${has?'kupione':v[2]+' 🪙'}<br><span class="m">${v[1]}</span>`,'buy:'+k,'',has||S.coins<v[2])}).join('')+btn('Wracam','back','go');
  }else if(S.scr==='gather'){
@@ -493,7 +526,7 @@ function render(){
   h=hud()+`<h2>Ostatni wieczór</h2><p>Sala jest pełna. Wszyscy pytają, kim jest ${esc(S.name)}.</p>`+btn('Zdejmuję maskę','unmask')+btn('Zostaję tajemnicą','keep');
  }else{
   const[title,desc]=ending();
-  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
+  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
  }
  keepSave();
  const pic=S.scr==='gather'?ART[S.spot]:(S.scr==='start'||S.scr==='menu')?ART.start:'';
@@ -533,6 +566,8 @@ $.addEventListener('click',e=>{
  if(a==='move'){S.ch++;S.day=1;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
  if(a==='duel'){S.duel={r:0,pts:0,msg:'',order:shuffle([0,1,2,3])};S.scr='duel'}
  if(a==='rip'){riposte(+x);clack()}
+ if(a==='friends')S.scr='friends';
+ if(a==='visit'){visit(x);S.scr='place'}
  if(a==='shop')S.scr='shop';
  if(a==='back')S.scr='place';
  if(a==='buy'&&!S.own.includes(x)&&S.coins>=SHOP[x][2]){S.coins-=SHOP[x][2];S.own.push(x);if(x==='maska')S.risk=Math.round(S.risk*.7);keepScroll=true}
@@ -555,9 +590,17 @@ $.addEventListener('click',e=>{
  if(a==='again'){S=fresh();syncMine()}
  const y=scrollY;render();scrollTo(0,keepScroll?y:0);
 });
+function migrate(v){
+ if(!v||v.ver!==3)return v;
+ const old=BASE-12,f=a=>(a||[]).map(i=>i>=old?i+12:i);
+ for(const k of['bag','pick','offer','card'])v[k]=f(v[k]);
+ v.poems=(v.poems||[]).map(f);
+ for(const k of['best','last','prev'])if(v[k])v[k]={...v[k],ids:f(v[k].ids)};
+ v.ver=4;return v;
+}
 function start(d){if(d&&d.scr)S={...fresh(),...d};
- else{const v=load(SAVE);S=fresh();
-  if(v&&v.ver===3&&v.scr!=='start'&&v.style){S={...S,...v};if(S.scr==='card')S.scr=S.cardBack;if(S.scr!=='end'&&S.scr!=='book'){S.back=S.scr;S.scr='menu'}}}syncMine();render()}
+ else{const v=migrate(load(SAVE));S=fresh();
+  if(v&&v.ver===4&&v.scr!=='start'&&v.style){S={...S,...v};if(S.scr==='card')S.scr=S.cardBack;if(S.scr!=='end'&&S.scr!=='book'){S.back=S.scr;S.scr='menu'}}}syncMine();render()}
 window.claude?.hot?.snapshot(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
