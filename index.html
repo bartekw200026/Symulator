@@ -74,7 +74,7 @@ const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['�
  plaszcz:['🧥 Płaszcz sceniczny','+1 punkt w pojedynku',160,3],druk:['📕 Własny nakład','Drukujesz ulotny tomik: od razu +100 ⭐',250,3]};
 const today=()=>S.ch+'-'+S.day;
 const limit=()=>{if(S.scr!=='gather')return 3;return Math.min((S.own.includes('notes')?4:3)+(S.night===today()?1:0),S.offer.length)};
-const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,said:{},sky:0,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,used:{},said:{},sky:0,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
 let S;
 const $=document.getElementById('app');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -89,10 +89,10 @@ function score(ids){
  let p=10,why=[],parts=[['Za publikację',10]];
  const add=(t,n)=>{p+=n;parts.push([t,n])};
  const rh=3-new Set(l.map(v=>v[3])).size;
- if(rh){add('Rym',rh*(S.style==='kla'?14:5));why.push('Rym wpada w ucho.')}
+ if(rh){add('Rym',rh*(S.style==='kla'?17:5));why.push('Rym wpada w ucho.')}
  const k=STYLES[S.style][2];
- if(k!=='r'&&has(k)){add('Twój styl',has(k)*9);why.push({n:'Ktoś ukradkiem ociera łzę.',d:'Bohema: „nic nie rozumiem, genialne!”',s:'Sala ryczy ze śmiechu.'}[k])}
- if(S.style==='awa'&&new Set(l.map(v=>v[1])).size===3){add('Trzy miejsca naraz',15);why.push('Trzy światy w trzech wersach.')}
+ if(k!=='r'&&has(k)){add('Twój styl',has(k)*{n:9,d:7,s:11}[k]);why.push({n:'Ktoś ukradkiem ociera łzę.',d:'Bohema: „nic nie rozumiem, genialne!”',s:'Sala ryczy ze śmiechu.'}[k])}
+ if(S.style==='awa'&&new Set(l.map(v=>v[1])).size===3){add('Trzy miejsca naraz',9);why.push('Trzy światy w trzech wersach.')}
  if(has('s')&&S.style!=='sat'){add('Kpina',has('s')*3)}
  if([...'sdo'].some(t=>l[2][2].includes(t)&&!l[0][2].includes(t)&&!l[1][2].includes(t))){add('Puenta',12);why.push('Mocna puenta!')}
  if(l[0][3]===l[2][3]){add('Klamra',8);why.push('Klamra: koniec rymuje się z początkiem.')}
@@ -102,7 +102,10 @@ function score(ids){
  if(friend('zen')&&rh)add('Rada Zenona',5);
  {const w=SKY[S.sky],n=l.filter(v=>v[2].includes(w[2])).length;if(n)add(w[1],n*4)}
  if(S.own.includes('maszyna'))add('Maszyna do pisania',5);
+ const old=ids.filter(i=>S.used[i]).length;
+ if(old){add('Ograne wersy',-4*old);why.push('Ktoś szepcze: „to już było”.')}
  if(!why.length)why.push('Grzeczne oklaski. Ktoś zamawia herbatę.');
+ if(p<5){add('Ale za odwagę',5-p)}
  let r=0;
  if(S.face==='no'&&!S.shown){r=has('o')*7+(has('s')?3:0);if(has('s'))add('Anonimowa odwaga',6)}
  let c=Math.round(p/3);if(S.face==='yes'){c+=6;why.push('Po wieczorku autorskim kapelusz brzęczy.')}
@@ -126,6 +129,7 @@ const TALK={
   2:['„Nawet z daleka słychać, że to ty.”','„Czytałam w autobusie. Przejechałam przystanek.”'],3:['„Tyle ludzi, a piszesz jak do jednej osoby.”','„Płakałam w bufecie. Przy obcych!”'],f:['„Moje dziecko, jestem z ciebie dumna.”','„To powieszę w bibliotece nad czajnikiem.”','„Wiedziałam, że masz to w sobie.”']},
  kryN:{a:['„Ciekawe… Dołożyć ci sernika?”','„Mądre chyba. Ja prosta kobieta.”','„A gdzie w tym ty?”','„Hmm. Herbata ci stygnie.”','„Jadłeś coś dzisiaj? Bo to takie chłodne.”','„Przeczytam jeszcze raz w okularach.”'],
   2:['„Ta stolica robi ci coś z sercem.”','„Dawniej pisałeś cieplej.”'],3:['„To dla jury, prawda? Nie dla ludzi.”','„Za głośno tu na takie wiersze.”'],f:['„Kochanie, ciebie lubię bardziej niż to.”','„Szczerze? Stać cię na więcej serca.”','„Odpocznij i spróbuj jutro.”']},
+ mak0:{a:['„Ujdzie. Jeden dziwny wers przeżyję.”','„Połowę zrozumiałem. To dużo.”','„Nie wrzucę, ale nie zgłoszę.”','„Jest vibe, jest też coś dziwnego.”']},
  kryS:{a:['„Ten wers już słyszałam, kochanie. Sernik też ma być świeży.”','„Znowu ta sama linijka? Lubię ją, ale bez przesady.”','„Wczoraj też tu była. Zadomowiła się.”','„Powtórka z rozrywki, mój drogi.”']}};
 function line(key,k){
  const T=TALK[key],pool=T.f&&friend(k)?[...T.f,...T.a]:[...(T[S.ch]||[]),...T.a];
@@ -136,8 +140,8 @@ function react(ids,s){
  const l=ids.map(i=>V[i]),has=t=>l.some(v=>v[2].includes(t)),rh=new Set(l.map(v=>v[3])).size<3,prev=S.prev,out=[];
  const zen=rh?1:-1;
  out.push(['zen',zen,rh&&prev&&!prev.rh&&!S.said.zenB?(S.said={...S.said,zenB:1},'„Wczoraj proza w kawałkach, dziś rym. Jest postęp.”'):line(rh?'zenP':'zenN','zen')]);
- const mak=has('s')||has('d')?-1:1;
- out.push(['mak',mak,line(mak>0?'makP':'makN','mak')]);
+ const wild=l.filter(v=>v[2].includes('s')||v[2].includes('d')).length,mak=wild>=2?-1:wild?0:1;
+ out.push(['mak',mak,line(mak>0?'makP':mak<0?'makN':'mak0','mak')]);
  const same=prev&&ids.some(i=>prev.ids.includes(i));
  const kry=same?-1:(has('n')||has('o'))?1:0;
  out.push(['kry',kry,kry>0&&ids.some(i=>i>=BASE)&&!S.said.kryO?(S.said={...S.said,kryO:1},'„To twoje, prawda? Słychać, że prosto z serca.”'):line(same?'kryS':kry>0?'kryP':'kryN','kry')]);
@@ -321,19 +325,19 @@ const saga=()=>S.plot[2]===0?'🕯️ Teodor Lis przeczytał ostatni wiersz, sto
 function ending(){
  if(S.caught)return['Zdemaskowany skandalista','Maska spadła w najgorszej chwili. Czytają cię wszyscy, kłaniają się nieliczni.'];
  if(S.sell>=4)return['Urzędowy wieszcz','Chałtury, pieczątki, dyplom. Masz etat od przecinania wstęg.'];
- if(S.fame>=1880)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
- if(S.fame>=1200)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
+ if(S.fame>=1550)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
+ if(S.fame>=1100)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
  if(S.fame>=(S.ch===1?120:450))return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
  return['Poeta zapomniany','Notes ląduje w szufladzie. Może za sto lat ktoś go znajdzie.'];
 }
 const book=()=>S.sel.map(n=>poemText(S.poems[n])).join('\n\n* * *\n\n');
 
 const ICONS={n:'🌿',d:'🌀',s:'😏',o:'👤'};
-const tile=i=>(i>=BASE?'✍️ ':'')+esc(V[i][0])+` <span class="m">${[...V[i][2]].map(t=>ICONS[t]).join('')} ‑${V[i][3]}</span>`;
-const legend='<p class="m">🌿 natura i uczucia · 🌀 dziwne · 😏 kpina · 👤 osobiste · końcówka = rym</p>';
+const tile=i=>(i>=BASE?'✍️ ':'')+esc(V[i][0])+` <span class="m">${S.used[i]?'↻'+S.used[i]+' ':''}${[...V[i][2]].map(t=>ICONS[t]).join('')} ‑${V[i][3]}</span>`;
+const legend='<p class="m">↻ już użyty (mniej ⭐) · 🌿 natura i uczucia · 🌀 dziwne · 😏 kpina · 👤 osobiste · końcówka = rym</p>';
 function guide(){
  const mine={rom:'wersy 🌿',kla:'rymujące się końcówki',awa:'wersy 🌀 i trzy różne miejsca',sat:'wersy 😏'}[S.style];
- return`<div class="say m"><b>Twój styl:</b> ${mine}<br><b>Puenta:</b> ostatni wers ma 🌀, 😏 lub 👤, którego nie mają dwa pierwsze<br><b>Klamra:</b> pierwszy i ostatni się rymują<br><b>Zenon:</b> lubi rym<br><b>Maks:</b> nie lubi 🌀 ani 😏<br><b>Krysia:</b> lubi 🌿 i 👤, nie lubi powtórek${S.face==='no'&&!S.shown?'<br><b>Uwaga:</b> 👤 i 😏 zwiększają ryzyko':''}</div>`;
+ return`<div class="say m"><b>Twój styl:</b> ${mine}<br><b>Puenta:</b> ostatni wers ma 🌀, 😏 lub 👤, którego nie mają dwa pierwsze<br><b>Klamra:</b> pierwszy i ostatni się rymują<br><b>Zenon:</b> lubi rym<br><b>Maks:</b> źle znosi dwa wersy 🌀 lub 😏 naraz<br><b>Krysia:</b> lubi 🌿 i 👤, nie lubi powtórek${S.face==='no'&&!S.shown?'<br><b>Uwaga:</b> 👤 i 😏 zwiększają ryzyko':''}</div>`;
 }
 
 const SAVE='poeta-zapis',FOUND='poeta-zakonczenia';
@@ -507,12 +511,13 @@ const TUT=[
  ['🗺️ Twój dzień','<b>Rano</b> wybierasz miejsce i zbierasz wersy.<br><br><b>Wieczorem</b> układasz z nich wiersz i publikujesz.<br><br>Czasem po drodze coś się wydarzy i trzeba podjąć decyzję.'],
  ['✍️ Jak ułożyć wiersz','Stukaj wersy w kolejności. Stuknij drugi raz, żeby wers usunąć.<br><br><b>Rym</b> to ta sama końcówka, np. -anie.<br><b>Puenta</b> to zaskakujący ostatni wers: 🌀, 😏 albo 👤.<br><br>Raz dziennie możesz dopisać własny wers.'],
  ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.<br><br>Pogoda co dzień premiuje inny nastrój wersów.<br><br>⚡ to energia. Zarwana noc daje więcej wersów, ale męczy. Odpoczynek ją przywraca.'],
- ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks nie lubi dziwactw i kpiny, Krysia lubi uczucia.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>Dobre relacje dają nowe wersy i nagrody, zajrzyj do „Znajomych”.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
+ ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks źle znosi nadmiar dziwactw i kpiny, Krysia lubi uczucia.<br><br>Powtarzane wersy dają mniej ⭐.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>Dobre relacje dają nowe wersy i nagrody, zajrzyj do „Znajomych”.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
 let seen=load('poeta-samouczek')===1;
 const start1=()=>{newSky();S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2));S.scr='place'};
 
 // Relacje: poziom 1 od LV1 punktów, poziom 2 od LV2, niechęć od FOE w dół
 const LV1=4,LV2=9,FOE=-4,VISIT=10;
+const foeAt=k=>k==='mak'?-8:FOE;
 const FRIENDS={
  zen:{perk:'rymowany wiersz daje +5 ⭐',l1:'Zenon pożycza ci swój czerwony ołówek i dwa wersy z młodości.',l2:'Przechodzicie na „ty”. Zenon pokazuje, jak domknąć rym.',foe:'Zenon publikuje miażdżącą recenzję.',end:'🧐 Zenon napisał wstęp do twojego tomiku. Bez ani jednej złośliwości.'},
  mak:{perk:'za wiersze dostajesz o 20% więcej monet',l1:'Maks wysyła ci dwa wersy o trzeciej w nocy. „Nie mów nikomu”.',l2:'Maks oznacza cię w filmiku i dzieli się sponsorem.',foe:'Maks nasyła na ciebie swoich fanów.',end:'😎 Ty i Maks czytacie razem raz w miesiącu. Bez kamer.'},
@@ -524,14 +529,15 @@ function bonds(){
  for(const k in FRIENDS){const F=FRIENDS[k];
   for(const[lv,need,first]of[[1,LV1,0],[2,LV2,2]])if(S.bonds[k]<lv&&S.rel[k]>=need){S.bonds[k]=lv;S.bag=[...new Set([...S.bag,GIFTS[k]+first,GIFTS[k]+first+1])];
    out.push(`🤝 <b>${lv===1?'Znajomość':'Przyjaźń'}:</b> ${F['l'+lv]} (+2 wersy${lv===2?', '+F.perk:''})`)}
-  if(F.foe&&!S.foe[k]&&S.rel[k]<=FOE){S.foe={...S.foe,[k]:true};S.fame=Math.max(0,S.fame-15);out.push(`💢 ${F.foe} −15 ⭐`)}
+  if(F.foe&&!S.foe[k]&&S.rel[k]<=foeAt(k)){S.foe={...S.foe,[k]:true};S.fame=Math.max(0,S.fame-15);out.push(`💢 ${F.foe} −15 ⭐`)}
  }
  return out;
 }
 function visit(k){
  const day=S.ch+'-'+S.day;if(S.visit===day||S.coins<VISIT)return;
  S.coins-=VISIT;S.visit=day;S.rel[k]+=2;
- S.news=[{zen:'Herbata z Zenonem. Poprawia ci przecinki i wyraźnie się cieszy.',mak:'Nagrywacie głupi filmik. Maks śmieje się naprawdę.',kry:'Sernik u Krysi. Wychodzisz z pełnym słoikiem zupy.'}[k],...bonds()].join('<br>');
+ const peace=S.foe[k]&&S.rel[k]>foeAt(k);if(peace)S.foe={...S.foe,[k]:false,was:true};
+ S.news=[{zen:'Herbata z Zenonem. Poprawia ci przecinki i wyraźnie się cieszy.',mak:'Nagrywacie głupi filmik. Maks śmieje się naprawdę.',kry:'Sernik u Krysi. Wychodzisz z pełnym słoikiem zupy.'}[k],...(peace?['🕊️ Topór zakopany. Już nie jesteście wrogami.']:[]),...bonds()].join('<br>');
 }
 
 // Pogoda dnia: każdy wers o pasującym nastroju dostaje +4 ⭐
@@ -646,7 +652,7 @@ $.addEventListener('click',e=>{
  if(a==='home'){S.bag=[...new Set([...S.bag,...S.pick])];S.pick=[];S.scr='write'}
  if(a==='line'){toggle(+x);keepScroll=true}
  if(a==='publish'){
-  S.poems.push([...S.pick]);S.pdays.push(`R${S.ch} · dzień ${S.day}`);S.rentMsg='';
+  S.poems.push([...S.pick]);S.pick.forEach(i=>S.used={...S.used,[i]:(S.used[i]||0)+1});S.pdays.push(`R${S.ch} · dzień ${S.day}`);S.rentMsg='';
   const s=score(S.pick);s.ids=[...S.pick];react(S.pick,s);
   S.fame+=s.p;S.coins+=s.c;S.risk=Math.min(100,S.risk+(S.own.includes('maska')?Math.round(s.r/2):s.r));
   if(S.risk>=100&&!S.shown){S.shown=true;S.caught=true;s.un=true}
