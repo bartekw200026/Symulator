@@ -71,7 +71,7 @@ const V=[
 const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['🚉 Dworzec nocą','Nowe miejsce i nowe wersy',50],maska:['🎭 Nowa maska','Ryzyko −30% i odtąd rośnie o połowę wolniej',30]};
 const today=()=>S.ch+'-'+S.day;
 const limit=()=>{if(S.scr!=='gather')return 3;return Math.min((S.own.includes('notes')?4:3)+(S.night===today()?1:0),S.offer.length)};
-const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,sky:0,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
 let S;
 const $=document.getElementById('app');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -97,6 +97,7 @@ function score(ids){
  if(S.night===today())add('Nocna wena',8);
  if(S.fresh)add('Świeża głowa',8);
  if(friend('zen')&&rh)add('Rada Zenona',5);
+ {const w=SKY[S.sky],n=l.filter(v=>v[2].includes(w[2])).length;if(n)add(w[1],n*4)}
  if(!why.length)why.push('Grzeczne oklaski. Ktoś zamawia herbatę.');
  let r=0;
  if(S.face==='no'&&!S.shown){r=has('o')*7+(has('s')?3:0);if(has('s'))add('Anonimowa odwaga',6)}
@@ -267,6 +268,7 @@ function nextDay(){
   const g=CHAPTERS[S.ch].gate;
   S.scr=g&&S.fame>=g?'chapter':(S.face==='no'&&!S.shown)?'reveal':'end';return}
  S.day++;
+ newSky();
  S.en=Math.min(3,S.en+1);
  if(RENT_DAYS.includes(S.day)){
   const RENT=rent();
@@ -469,10 +471,10 @@ function riposte(n){
 const TUT=[
  ['🗺️ Twój dzień','<b>Rano</b> wybierasz miejsce i zbierasz wersy.<br><br><b>Wieczorem</b> układasz z nich wiersz i publikujesz.<br><br>Czasem po drodze coś się wydarzy i trzeba podjąć decyzję.'],
  ['✍️ Jak ułożyć wiersz','Stukaj wersy w kolejności. Stuknij drugi raz, żeby wers usunąć.<br><br><b>Rym</b> to ta sama końcówka, np. -anie.<br><b>Puenta</b> to zaskakujący ostatni wers: 🌀, 😏 albo 👤.<br><br>Raz dziennie możesz dopisać własny wers.'],
- ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.<br><br>⚡ to energia. Zarwana noc daje więcej wersów, ale męczy. Odpoczynek ją przywraca.'],
+ ['⭐ Po co to wszystko','⭐ to sława. Decyduje o zakończeniu i o przejściu do następnego rozdziału.<br><br>🪙 to monety na <b>czynsz</b> i sklep. Czynsz płacisz w 3., 5. i 7. dniu. Gdy brakuje, idź do pracy.<br><br>Pogoda co dzień premiuje inny nastrój wersów.<br><br>⚡ to energia. Zarwana noc daje więcej wersów, ale męczy. Odpoczynek ją przywraca.'],
  ['🎭 Ludzie i ryzyko','Zenon lubi rym, Maks nie lubi dziwactw i kpiny, Krysia lubi uczucia.<br><br>Poeta bez twarzy pilnuje ryzyka: rośnie od wersów 👤 i 😏.<br><br>Dobre relacje dają nowe wersy i nagrody, zajrzyj do „Znajomych”.<br><br>W pojedynku wybieraj ripostę, która rymuje się i kąsa.']];
 let seen=load('poeta-samouczek')===1;
-const start1=()=>{S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2));S.scr='place'};
+const start1=()=>{newSky();S.deck=[POOL,POOL2,POOL3].flatMap(p=>shuffle(p.map((_,i)=>i)).slice(0,2));S.scr='place'};
 
 // Relacje: poziom 1 od LV1 punktów, poziom 2 od LV2, niechęć od FOE w dół
 const LV1=4,LV2=9,FOE=-4,VISIT=10;
@@ -497,6 +499,11 @@ function visit(k){
  S.news=[{zen:'Herbata z Zenonem. Poprawia ci przecinki i wyraźnie się cieszy.',mak:'Nagrywacie głupi filmik. Maks śmieje się naprawdę.',kry:'Sernik u Krysi. Wychodzisz z pełnym słoikiem zupy.'}[k],...bonds()].join('<br>');
 }
 
+// Pogoda dnia: każdy wers o pasującym nastroju dostaje +4 ⭐
+const SKY=[['🌧️','Deszcz','n','🌿'],['☀️','Słońce','s','😏'],['🌫️','Mgła','d','🌀'],['❄️','Mróz','o','👤']];
+const newSky=()=>{S.sky=Math.floor(Math.random()*SKY.length)};
+const skyNote=()=>{const w=SKY[S.sky];return`<p class="say">${w[0]} <b>${w[1]}.</b> Dziś każdy wers ${w[3]} daje +4 ⭐.</p>`};
+
 function render(){
  let h='';
  if(S.scr==='menu'){
@@ -512,7 +519,7 @@ function render(){
   const ev=event(S.day);
   h=hud()+`<h2>${ev[0]}</h2><p>${ev[1]}</p>`+ev[2].map((o,n)=>btn(o[0]+(o[2]<0?` (${-o[2]} 🪙)`:''),'ev:'+n,'',S.coins<-o[2])).join('');
  }else if(S.scr==='place'){
-  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+(duelNow()?'':btn('<b>😴 Odpoczywam</b><br><span class="m">Bez wiersza, ale +2 ⚡ i +8 ⭐ za następny</span>','rest'))+btn('👥 Znajomi','friends')+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
+  h=hud()+`${S.news?`<p class="say">${S.news}</p>`:''}${S.rentMsg?`<p class="say">${S.rentMsg}</p>`:''}<h2>Rano. Dokąd idziesz?</h2>${skyNote()}${S.day===1&&S.ch===1?'<p class="say">Każde miejsce daje inne wersy. Park to natura i uczucia, targ to kpina, a w kawiarni trafisz na wszystko po trochu. Wieczorem ułożysz z nich wiersz.</p>':''}${rentInfo()}${duelNow()?`<p>⚔️ Dziś wieczorem pojedynek na riposty: ${esc(duelNow().rival)}.</p>`:''}`+Object.entries(PLACES).filter(([k])=>CHAPTERS[S.ch].places.includes(k)||(k==='dw'&&S.own.includes('dw'))).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'go:'+k)).join('')+(duelNow()?'':btn(`<b>🧾 Dorywcza praca</b><br><span class="m">+${PAY} 🪙, ale dziś bez wiersza</span>`,'work'))+(duelNow()?'':btn('<b>😴 Odpoczywam</b><br><span class="m">Bez wiersza, ale +2 ⚡ i +8 ⭐ za następny</span>','rest'))+btn('👥 Znajomi','friends')+btn(`🛒 Sklep (masz ${S.coins} 🪙)`,'shop')+btn('❓ Jak grać?','help0');
  }else if(S.scr==='tomik'){
   h=`<h2>Twój tomik</h2><p>Tytuł</p><input id="ttl" maxlength="40" placeholder="np. Kawa stygnie" value="${esc(S.ttl)}"><p>Okładka</p>${COVERS.map((c,n)=>btn(c[0],'cover:'+n,S.cover===n?'on':'')).join('')}<p>Wybierz 3 wiersze (${S.sel.length}/3)</p>${S.poems.map((ids,n)=>btn(`<span class="m">${S.pdays[n]||n+1}</span><br>${poemHtml(ids).replace(/\n/g,'<br>')}`,'pp:'+n,S.sel.includes(n)?'on':'')).join('')}${btn('Wydaję tomik','print','go',S.sel.length!==3)}`;
  }else if(S.scr==='book'){
@@ -541,9 +548,9 @@ function render(){
  }else if(S.scr==='shop'){
   h=hud()+'<h2>Sklep</h2>'+Object.entries(SHOP).filter(([k])=>k!=='maska'||(S.face==='no'&&!S.shown)).map(([k,v])=>{const has=S.own.includes(k);return btn(`<b>${v[0]}</b> · ${has?'kupione':v[2]+' 🪙'}<br><span class="m">${v[1]}</span>`,'buy:'+k,'',has||S.coins<v[2])}).join('')+btn('Wracam','back','go');
  }else if(S.scr==='gather'){
-  h=hud()+`<h2>Co zapisujesz w notesie?</h2><p class="m">Wybierz ${limit()} wersy.</p>${S.tired?'<p class="say">🥱 Nie masz siły. Widzisz tylko trzy wersy. Odpocznij któregoś dnia.</p>':''}${S.night===today()?'<p class="say">🌙 Zarwana noc: więcej wersów i +8 ⭐ za dzisiejszy wiersz.</p>':S.en>0&&!S.tired?btn('🌙 Zarywam noc (−1 ⚡): 3 wersy więcej i +8 ⭐','night'):''}${legend}`+S.offer.map(i=>btn(tile(i),'take:'+i,S.pick.includes(i)?'on':'')).join('')+btn('Wracam pisać','home','go',S.pick.length!==limit());
+  h=hud()+`<h2>Co zapisujesz w notesie?</h2>${skyNote()}<p class="m">Wybierz ${limit()} wersy.</p>${S.tired?'<p class="say">🥱 Nie masz siły. Widzisz tylko trzy wersy. Odpocznij któregoś dnia.</p>':''}${S.night===today()?'<p class="say">🌙 Zarwana noc: więcej wersów i +8 ⭐ za dzisiejszy wiersz.</p>':S.en>0&&!S.tired?btn('🌙 Zarywam noc (−1 ⚡): 3 wersy więcej i +8 ⭐','night'):''}${legend}`+S.offer.map(i=>btn(tile(i),'take:'+i,S.pick.includes(i)?'on':'')).join('')+btn('Wracam pisać','home','go',S.pick.length!==limit());
  }else if(S.scr==='write'){
-  h=hud()+`<h2>Wieczór. Ułóż 3 wersy</h2><p class="m">Stukaj wersy w kolejności, w jakiej mają stać.</p>${S.day===1&&S.ch===1?guide():btn(S.help?'Ukryj ściągę':'❓ Kto co lubi','help')+(S.help?guide():'')}${legend}<div class="poem">${S.pick.length?poemHtml(S.pick):'<span class="m">Stukaj w wersy poniżej…</span>'}</div>`+btn('Opublikuj','publish','go',S.pick.length!==3)+ownForm()+S.bag.map(i=>btn(tile(i),'line:'+i,S.pick.includes(i)?'on':'')).join('');
+  h=hud()+`<h2>Wieczór. Ułóż 3 wersy</h2><p class="m">Stukaj wersy w kolejności, w jakiej mają stać.</p>${skyNote()}${S.day===1&&S.ch===1?guide():btn(S.help?'Ukryj ściągę':'❓ Kto co lubi','help')+(S.help?guide():'')}${legend}<div class="poem">${S.pick.length?poemHtml(S.pick):'<span class="m">Stukaj w wersy poniżej…</span>'}</div>`+btn('Opublikuj','publish','go',S.pick.length!==3)+ownForm()+S.bag.map(i=>btn(tile(i),'line:'+i,S.pick.includes(i)?'on':'')).join('');
  }else if(S.scr==='result'){
   const L=S.last;
   h=hud()+`<h2>Reakcje</h2><div class="poem">${poemHtml(L.ids)}<br><span class="m">— ${esc(S.name)}</span></div><p>${L.why}</p>${L.talk||''}<p class="m">${(L.parts||[]).map(([t,n])=>`${t}: ${n>0?'+':''}${n}`).join('<br>')}</p><p><b>Razem +${L.p} ⭐ &nbsp; +${L.c} 🪙</b></p>${L.un?'<p><b>Zdemaskowano cię!</b> Kelner rozpoznał twój charakter pisma. Miasto huczy.</p>':''}${btn('🖼️ Zrób kartkę','card:last')}${duelNow()?btn('⚔️ Stań do pojedynku','duel','go'):btn(S.day<7?'Następny dzień':'Zamknij rozdział','next','go')}`;
@@ -588,7 +595,7 @@ $.addEventListener('click',e=>{
   S.ownDay=S.day;S.draft='';S.mood='';keepScroll=true;clack()}
  if(a==='card'){S.card=[...S[x].ids];S.cardBack=S.scr;S.scr='card'}
  if(a==='uncard')S.scr=S.cardBack;
- if(a==='move'){S.ch++;S.day=1;S.en=3;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
+ if(a==='move'){newSky();S.ch++;S.day=1;S.en=3;S.risk=0;S.prev=null;S.news='';S.rentMsg='';S.scr='place'}
  if(a==='duel'){S.duel={r:0,pts:0,msg:'',order:shuffle([0,1,2,3])};S.scr='duel'}
  if(a==='rip'){riposte(+x);clack()}
  if(a==='friends')S.scr='friends';
