@@ -298,7 +298,7 @@ function ending(){
  if(S.sell>=4)return['Urzędowy wieszcz','Chałtury, pieczątki, dyplom. Masz etat od przecinania wstęg.'];
  if(S.fame>=1700)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
  if(S.fame>=1200)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
- if(S.fame>=600)return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
+ if(S.fame>=450)return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
  return['Poeta zapomniany','Notes ląduje w szufladzie. Może za sto lat ktoś go znajdzie.'];
 }
 const book=()=>S.sel.map(n=>poemText(S.poems[n])).join('\n\n* * *\n\n');
