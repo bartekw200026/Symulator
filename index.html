@@ -20,6 +20,7 @@ button:disabled{opacity:.4}
 .bar button.snd{display:inline-block;width:auto;min-height:32px;margin:0 0 0 auto;padding:2px 10px;border-radius:99px}
 .moods{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.say input{margin-top:6px}
 .card{border-radius:18px;padding:16px;text-align:center}.card .art{margin-bottom:14px}.card .verse{font:21px/1.6 Georgia,serif;white-space:pre-line;margin:18px 0}.card small{display:block;opacity:.7;margin-top:14px}
+.face{display:block;width:120px;margin:4px auto 10px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{width:auto;flex:1;min-height:40px;margin:4px 0;padding:6px 8px;font-size:14px;text-align:center}
 .say{border-left:3px solid var(--acc);padding:4px 0 4px 10px;margin:10px 0}
 .bar{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}.bar span{border:1px solid var(--line);border-radius:99px;padding:3px 10px}
 .poem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 18px;margin:12px 0;font-size:19px;min-height:120px;white-space:pre-line}
@@ -74,7 +75,7 @@ const SHOP={notes:['📓 Lepszy notes','Zbierasz 4 wersy zamiast 3',40],dw:['�
  plaszcz:['🧥 Płaszcz sceniczny','+1 punkt w pojedynku',160,3],druk:['📕 Własny nakład','Drukujesz ulotny tomik: od razu +100 ⭐',250,3]};
 const today=()=>S.ch+'-'+S.day;
 const limit=()=>{if(S.scr!=='gather')return 3;return Math.min((S.own.includes('notes')?4:3)+(S.night===today()?1:0),S.offer.length)};
-const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,used:{},said:{},sky:0,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
+const fresh=()=>({scr:'start',style:null,face:null,name:'',day:1,fame:0,coins:0,risk:0,bag:[],offer:[],pick:[],last:null,best:null,shown:false,own:[],poems:[],pdays:[],rentMsg:'',sel:[],ttl:'',cover:0,caught:false,ver:4,step:0,look:{},bg:'',used:{},said:{},sky:0,en:3,night:'',nights:0,fresh:false,tired:false,deal:[],streak:0,perfect:false,missed:false,achBack:'',bonds:{zen:0,mak:0,kry:0},foe:{},visit:'',tut:0,tutBack:'',duel:null,plot:[],ch:1,sell:0,libSaved:false,slam:false,deck:[],card:[],cardBack:'',mine:[],draft:'',mood:'',ownDay:0,help:false,lib:false,friend:false,rel:{zen:0,mak:0,kry:0},prev:null});
 let S;
 const $=document.getElementById('app');
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -545,17 +546,44 @@ const SKY=[['🌧️','Deszcz','n','🌿'],['☀️','Słońce','s','😏'],['�
 const newSky=()=>{S.sky=Math.floor(Math.random()*SKY.length)};
 const skyNote=()=>{const w=SKY[S.sky];return`<p class="say">${w[0]} <b>${w[1]}.</b> Dziś każdy wers ${w[3]} daje +4 ⭐.</p>`};
 
+// Tworzenie poety: portret, przeszłość, styl, wizytówka
+const LOOK={hat:['Bez czapki','Kapelusz','Beret'],scarf:['Bez szalika','Czerwony','Zielony'],glasses:['Bez okularów','Okulary']};
+const BG={lib:['📚 Z biblioteki','Krysia zna cię od lat: od startu znajomość i 2 jej wersy'],
+ news:['📰 Z redakcji','Zenon kojarzy twoje nazwisko: od startu znajomość i 2 jego wersy'],
+ waiter:['☕ Z kawiarni','Napiwki odłożone na czarną godzinę: 40 🪙 na start']};
+const INFO={rom:['Łatwy','Myślę o twoim imieniu'],kla:['Średni: pilnuj rymów','Stygnie kawa, stygnie zdanie'],
+ awa:['Średni: mieszaj miejsca, Maks się krzywi','Łyżeczka śni o oceanie'],sat:['Trudny: drażni Maksa','Pan minister liczy grosze']};
+function portrait(){
+ const{hat=0,scarf=0,glasses=0}=S.look;
+ return`<svg class="face" viewBox="0 0 120 130" role="img" aria-label="Portret poety"><circle cx="60" cy="65" r="60" fill="#2f2a4a"/>`
+ +'<path d="M22 122q6-36 38-36t38 36z" fill="#4d4670"/>'+ci(60,60,28,'#e8b996')+'<path d="M32 58q0-32 28-32t28 32q-10-18-28-18T32 58z" fill="#4a3226"/>'
+ +(S.face==='no'?'<path d="M34 52q26-9 52 0v12q-12 9-26-1q-14 10-26 1z" fill="#f6efe2"/>'+ci(48,58,3,'#2f2a4a')+ci(72,58,3,'#2f2a4a'):ci(50,59,3,'#2b2420')+ci(70,59,3,'#2b2420'))
+ +ln('M51 74q9 7 18 0','#7a3b2e',2.5)
+ +(glasses?['49','71'].map(x=>`<circle cx="${x}" cy="59" r="9" fill="none" stroke="#1c1930" stroke-width="2.5"/>`).join('')+ln('M58 59h4','#1c1930',2.5):'')
+ +(hat===1?rc(36,12,48,28,'#2b2420',6)+rc(22,36,76,7,'#2b2420',3)+rc(36,30,48,6,'#8c2f39'):hat===2?'<path d="M30 42q0-26 34-26q32 2 26 24q-26-12-60 2z" fill="#8c2f39"/>'+ci(62,15,4,'#8c2f39'):'')
+ +(scarf?rc(36,84,48,12,scarf===1?'#b23a48':'#3f6f6a',6)+rc(68,90,13,30,scarf===1?'#b23a48':'#3f6f6a',4):'')+'</svg>';
+}
+function creator(){
+ const steps=['Kim jesteś?','Skąd jesteś?','Jak piszesz?','Twoja wizytówka'],n=S.step;
+ let h=`<p class="m">Krok ${n+1} z 4</p><h2>${steps[n]}</h2>`,ok=true;
+ const chip=(on,act,label)=>`<button class="${on?'on':''}" data-a="${act}">${label}</button>`;
+ if(n===0){ok=!!S.face;
+  h+=portrait()+`<input id="nm" maxlength="30" placeholder="Pseudonim, np. Kleks" value="${esc(S.name)}">`
+  +Object.entries(LOOK).map(([k,v])=>`<div class="chips">${v.map((t,i)=>chip((S.look[k]||0)===i,`look:${k}${i}`,t)).join('')}</div>`).join('')
+  +btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')
+  +btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'');
+ }else if(n===1){ok=!!S.bg;h+=Object.entries(BG).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'bg:'+k,S.bg===k?'on':'')).join('');
+ }else if(n===2){ok=!!S.style;h+=Object.entries(STYLES).map(([k,v])=>btn(`<b>${v[0]}</b> <span class="m">· ${INFO[k][0]}</span><br><span class="m">${v[1]}</span><br><i>„${INFO[k][1]}”</i>`,'style:'+k,S.style===k?'on':'')).join('');
+ }else h+=`<div class="card" style="background:#2f2a4a;color:#f6efe2">${portrait()}<div class="verse">${esc(S.name.trim()||'Anonim')}</div><div>${STYLES[S.style][0]}${S.face==='no'?' bez twarzy':''}</div><small>${BG[S.bg][0]}</small></div>`;
+ return h+(n<3?btn('Dalej','step:1','go',!ok):btn('Zaczynam','begin','go'))+(n?btn('Wstecz','step:-1'):btn('❓ Jak grać?','help0'));
+}
+
 function render(){
  let h='';
  if(S.scr==='menu'){
   h=`<h1>Symulator poety</h1><p>Masz rozpoczętą grę: ${esc(S.name)}, rozdział ${S.ch}, dzień ${S.day}/7.</p>${btn('Kontynuuj','resume','go')}${btn('❓ Jak grać?','help0')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Nowa gra (kasuje tę)','again')}${album()}`;
  }else if(S.scr==='start'){
-  h=`<h1>Symulator poety</h1><p class="m">Trzy rozdziały po 7 dni: miasteczko, stolica i festiwal. Zacznij od miasta, które cię jeszcze nie zna.</p>
-  <h2>Pseudonim</h2><input id="nm" maxlength="30" placeholder="np. Kleks" value="${esc(S.name)}">
-  <h2>Styl</h2>${Object.entries(STYLES).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'style:'+k,S.style===k?'on':'')).join('')}
-  <h2>Twarz</h2>${btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')}
-  ${btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'')}
-  ${btn('Zaczynam','begin','go',!(S.style&&S.face))}${btn('❓ Jak grać?','help0')}${found.length?album():''}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}`;
+  h=(S.step?'':`<h1>Symulator poety</h1><p class="m">Trzy rozdziały po 7 dni: miasteczko, stolica i festiwal.</p>`)+creator()+(S.step?'':(found.length?album():'')+btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach'));
  }else if(S.scr==='event'){
   const ev=event(S.day);
   h=hud()+`<h2>${ev[0]}</h2><p>${ev[1]}</p>`+ev[2].map((o,n)=>btn(o[0]+(o[2]<0?` (${-o[2]} 🪙)`:''),'ev:'+n,'',S.coins<-o[2])).join('');
@@ -565,10 +593,10 @@ function render(){
   h=`<h2>Twój tomik</h2><p>Tytuł</p><input id="ttl" maxlength="40" placeholder="np. Kawa stygnie" value="${esc(S.ttl)}"><p>Okładka</p>${COVERS.map((c,n)=>btn(c[0],'cover:'+n,S.cover===n?'on':'')).join('')}<p>Wybierz 3 wiersze (${S.sel.length}/3)</p>${S.poems.map((ids,n)=>btn(`<span class="m">${S.pdays[n]||n+1}</span><br>${poemHtml(ids).replace(/\n/g,'<br>')}`,'pp:'+n,S.sel.includes(n)?'on':'')).join('')}${btn('Wydaję tomik','print','go',S.sel.length!==3)}`;
  }else if(S.scr==='book'){
   const c=COVERS[S.cover];
-  h=`<div class="poem" style="background:${c[1]};color:${c[2]};text-align:center;padding:60px 18px">${esc(S.name)}<br><br><span style="font-size:30px">${esc(S.ttl.trim()||'Bez tytułu')}</span><br><br>${ending()[0]}</div>${S.sel.map(n=>`<div class="poem">${poemHtml(S.poems[n])}</div>`).join('')}${btn('Kopiuj tomik','copybook')}${btn('Zmień tomik','tomik')}${btn('Zagraj jeszcze raz','again','go')}`;
+  h=`<div class="poem" style="background:${c[1]};color:${c[2]};text-align:center;padding:40px 18px">${portrait()}<br>${esc(S.name)}<br><br><span style="font-size:30px">${esc(S.ttl.trim()||'Bez tytułu')}</span><br><br>${ending()[0]}</div>${S.sel.map(n=>`<div class="poem">${poemHtml(S.poems[n])}</div>`).join('')}${btn('Kopiuj tomik','copybook')}${btn('Zmień tomik','tomik')}${btn('Zagraj jeszcze raz','again','go')}`;
  }else if(S.scr==='card'){
   const c=COVERS[S.cover];
-  h=`<div class="card" style="background:${c[1]};color:${c[2]}">${ART.start}<div class="verse">${poemHtml(S.card)}</div><div>— ${esc(S.name)}</div><small>Symulator poety</small></div><p class="m">Zrób zrzut ekranu i opublikuj.</p><div class="moods">${COVERS.map((k,n)=>`<button class="${S.cover===n?'on':''}" data-a="cover:${n}">${k[0]}</button>`).join('')}</div>${btn('Wróć','uncard','go')}`;
+  h=`<div class="card" style="background:${c[1]};color:${c[2]}">${ART.start}<div class="verse">${poemHtml(S.card)}</div>${portrait()}<div>— ${esc(S.name)}</div><small>Symulator poety</small></div><p class="m">Zrób zrzut ekranu i opublikuj.</p><div class="moods">${COVERS.map((k,n)=>`<button class="${S.cover===n?'on':''}" data-a="cover:${n}">${k[0]}</button>`).join('')}</div>${btn('Wróć','uncard','go')}`;
  }else if(S.scr==='chapter'){
   const n=CHAPTERS[S.ch+1];
   h=`<h1>Rozdział ${S.ch+1}: ${n.name}</h1><p>${n.intro}</p><p>⭐ ${S.fame}, 🪙 ${S.coins}</p><p class="m">Czynsz ${n.rent} 🪙, ale za wiersze płacą więcej.</p>${btn('Ruszam dalej','move','go')}`;
@@ -602,7 +630,7 @@ function render(){
   h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
  }
  keepSave();
- const pic=S.scr==='gather'?ART[S.spot]:(S.scr==='start'||S.scr==='menu')?ART.start:'';
+ const pic=S.scr==='gather'?ART[S.spot]:((S.scr==='start'&&!S.step)||S.scr==='menu')?ART.start:'';
  $.innerHTML=toast.map(n=>`<p class="say">🏅 <b>Nowe osiągnięcie:</b> ${n}</p>`).join('')+(pic?pic+h:h);
  ambient(S.scr==='gather'?S.spot:null);
 }
@@ -612,9 +640,13 @@ $.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
  const [a,x]=b.dataset.a.split(':');let keepScroll=false;
  const toggle=i=>{const at=S.pick.indexOf(i);if(at>=0)S.pick.splice(at,1);else if(S.pick.length<limit())S.pick.push(i)};
+ if(a==='step'){S.step+=+x}
+ if(a==='look'){S.look={...S.look,[x.slice(0,-1)]:+x.slice(-1)};keepScroll=true}
+ if(a==='bg'){S.bg=x;keepScroll=true}
  if(a==='style'){S.style=x;keepScroll=true}
  if(a==='face'){S.face=x;keepScroll=true}
- if(a==='begin'){S.name=S.name.trim()||'Anonim';if(seen)start1();else{S.scr='tut';S.tut=0;S.tutBack=''}}
+ if(a==='begin'){S.name=S.name.trim()||'Anonim';
+  if(S.bg==='lib')S.rel.kry=LV1;if(S.bg==='news')S.rel.zen=LV1;if(S.bg==='waiter')S.coins=40;S.news=bonds().join('<br>');if(seen)start1();else{S.scr='tut';S.tut=0;S.tutBack=''}}
  if(a==='help0'){S.tutBack=S.scr;S.scr='tut';S.tut=0}
  if(a==='tnext'||a==='tskip'||a==='tprev'){
   if(a==='tprev')S.tut--;else if(a==='tnext'&&S.tut<TUT.length-1)S.tut++;
