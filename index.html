@@ -555,9 +555,14 @@ const INFO={rom:['Łatwy','Myślę o twoim imieniu'],kla:['Średni: pilnuj rymó
  awa:['Średni: mieszaj miejsca, Maks się krzywi','Łyżeczka śni o oceanie'],sat:['Trudny: drażni Maksa','Pan minister liczy grosze']};
 function portrait(){
  const{hat=0,scarf=0,glasses=0}=S.look;
+ // bez twarzy: sama czarna sylwetka, z dodatków widać tylko nakrycie głowy
+ if(S.face==='no'){const k='#0b0910';
+  return`<svg class="face" viewBox="0 0 120 130" role="img" aria-label="Tajemnicza czarna sylwetka poety"><circle cx="60" cy="65" r="60" fill="#5a527d"/><path d="M22 122q6-36 38-36t38 36z" fill="${k}"/>`+ci(60,60,28,k)+rc(50,78,20,14,k,4)
+  +(hat===1?rc(36,12,48,28,k,6)+rc(22,36,76,7,k,3):hat===2?`<path d="M30 42q0-26 34-26q32 2 26 24q-26-12-60 2z" fill="${k}"/>`+ci(62,15,4,k):'')+'</svg>';
+ }
  return`<svg class="face" viewBox="0 0 120 130" role="img" aria-label="Portret poety"><circle cx="60" cy="65" r="60" fill="#2f2a4a"/>`
  +'<path d="M22 122q6-36 38-36t38 36z" fill="#4d4670"/>'+ci(60,60,28,'#e8b996')+'<path d="M32 58q0-32 28-32t28 32q-10-18-28-18T32 58z" fill="#4a3226"/>'
- +(S.face==='no'?'<path d="M34 52q26-9 52 0v12q-12 9-26-1q-14 10-26 1z" fill="#f6efe2"/>'+ci(48,58,3,'#2f2a4a')+ci(72,58,3,'#2f2a4a'):ci(50,59,3,'#2b2420')+ci(70,59,3,'#2b2420'))
+ +ci(50,59,3,'#2b2420')+ci(70,59,3,'#2b2420')
  +ln('M51 74q9 7 18 0','#7a3b2e',2.5)
  +(glasses?['49','71'].map(x=>`<circle cx="${x}" cy="59" r="9" fill="none" stroke="#1c1930" stroke-width="2.5"/>`).join('')+ln('M58 59h4','#1c1930',2.5):'')
  +(hat===1?rc(36,12,48,28,'#2b2420',6)+rc(22,36,76,7,'#2b2420',3)+rc(36,30,48,6,'#8c2f39'):hat===2?'<path d="M30 42q0-26 34-26q32 2 26 24q-26-12-60 2z" fill="#8c2f39"/>'+ci(62,15,4,'#8c2f39'):'')
@@ -569,7 +574,7 @@ function creator(){
  const chip=(on,act,label)=>`<button class="${on?'on':''}" data-a="${act}">${label}</button>`;
  if(n===0){ok=!!S.face;
   h+=portrait()+`<input id="nm" maxlength="30" placeholder="Pseudonim, np. Kleks" value="${esc(S.name)}">`
-  +Object.entries(LOOK).map(([k,v])=>`<div class="chips">${v.map((t,i)=>chip((S.look[k]||0)===i,`look:${k}${i}`,t)).join('')}</div>`).join('')
+  +Object.entries(LOOK).filter(([k])=>S.face!=='no'||k==='hat').map(([k,v])=>`<div class="chips">${v.map((t,i)=>chip((S.look[k]||0)===i,`look:${k}${i}`,t)).join('')}</div>`).join('')
   +btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')
   +btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'');
  }else if(n===1){ok=!!S.bg;h+=Object.entries(BG).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'bg:'+k,S.bg===k?'on':'')).join('');
