@@ -90,7 +90,7 @@ function score(ids){
  let p=10,why=[],parts=[['Za publikację',10]];
  const add=(t,n)=>{p+=n;parts.push([t,n])};
  const rh=3-new Set(l.map(v=>v[3])).size;
- if(rh){add('Rym',rh*(S.style==='kla'?17:5));why.push('Rym wpada w ucho.')}
+ if(rh){add('Rym',rh*(S.style==='kla'?19:5));why.push('Rym wpada w ucho.')}
  const k=STYLES[S.style][2];
  if(k!=='r'&&has(k)){add('Twój styl',has(k)*{n:9,d:7,s:11}[k]);why.push({n:'Ktoś ukradkiem ociera łzę.',d:'Bohema: „nic nie rozumiem, genialne!”',s:'Sala ryczy ze śmiechu.'}[k])}
  if(S.style==='awa'&&new Set(l.map(v=>v[1])).size===3){add('Trzy miejsca naraz',9);why.push('Trzy światy w trzech wersach.')}
