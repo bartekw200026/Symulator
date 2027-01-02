@@ -555,8 +555,8 @@ const INFO={rom:['Łatwy','Myślę o twoim imieniu'],kla:['Średni: pilnuj rymó
  awa:['Średni: mieszaj miejsca, Maks się krzywi','Łyżeczka śni o oceanie'],sat:['Trudny: drażni Maksa','Pan minister liczy grosze']};
 function portrait(){
  const{hat=0,scarf=0,glasses=0}=S.look;
- // bez twarzy: sama czarna sylwetka, z dodatków widać tylko nakrycie głowy
- if(S.face==='no'){const k='#0b0910';
+ // bez twarzy: czarna sylwetka aż do ujawnienia (S.shown)
+ if(S.face==='no'&&!S.shown){const k='#0b0910';
   return`<svg class="face" viewBox="0 0 120 130" role="img" aria-label="Tajemnicza czarna sylwetka poety"><circle cx="60" cy="65" r="60" fill="#5a527d"/><path d="M22 122q6-36 38-36t38 36z" fill="${k}"/>`+ci(60,60,28,k)+rc(50,78,20,14,k,4)
   +(hat===1?rc(36,12,48,28,k,6)+rc(22,36,76,7,k,3):hat===2?`<path d="M30 42q0-26 34-26q32 2 26 24q-26-12-60 2z" fill="${k}"/>`+ci(62,15,4,k):'')+'</svg>';
  }
@@ -574,7 +574,8 @@ function creator(){
  const chip=(on,act,label)=>`<button class="${on?'on':''}" data-a="${act}">${label}</button>`;
  if(n===0){ok=!!S.face;
   h+=portrait()+`<input id="nm" maxlength="30" placeholder="Pseudonim, np. Kleks" value="${esc(S.name)}">`
-  +Object.entries(LOOK).filter(([k])=>S.face!=='no'||k==='hat').map(([k,v])=>`<div class="chips">${v.map((t,i)=>chip((S.look[k]||0)===i,`look:${k}${i}`,t)).join('')}</div>`).join('')
+  +Object.entries(LOOK).map(([k,v])=>`<div class="chips">${v.map((t,i)=>chip((S.look[k]||0)===i,`look:${k}${i}`,t)).join('')}</div>`).join('')
+  +(S.face==='no'?'<p class="m">Twarz, szalik i okulary zobaczysz dopiero po ujawnieniu.</p>':'')
   +btn('<b>Z twarzą</b><br><span class="m">Wieczorki autorskie, więcej monet</span>','face:yes',S.face==='yes'?'on':'')
   +btn('<b>Poeta bez twarzy</b><br><span class="m">Odważniejsze teksty, ryzyko zdemaskowania</span>','face:no',S.face==='no'?'on':'');
  }else if(n===1){ok=!!S.bg;h+=Object.entries(BG).map(([k,v])=>btn(`<b>${v[0]}</b><br><span class="m">${v[1]}</span>`,'bg:'+k,S.bg===k?'on':'')).join('');
@@ -627,12 +628,12 @@ function render(){
   h=hud()+`<h2>Wieczór. Ułóż 3 wersy</h2><p class="m">Stukaj wersy w kolejności, w jakiej mają stać.</p>${skyNote()}${S.day===1&&S.ch===1?guide():btn(S.help?'Ukryj ściągę':'❓ Kto co lubi','help')+(S.help?guide():'')}${legend}<div class="poem">${S.pick.length?poemHtml(S.pick):'<span class="m">Stukaj w wersy poniżej…</span>'}</div>`+btn('Opublikuj','publish','go',S.pick.length!==3)+ownForm()+S.bag.map(i=>btn(tile(i),'line:'+i,S.pick.includes(i)?'on':'')).join('');
  }else if(S.scr==='result'){
   const L=S.last;
-  h=hud()+`<h2>Reakcje</h2><div class="poem">${poemHtml(L.ids)}<br><span class="m">— ${esc(S.name)}</span></div><p>${L.why}</p>${L.talk||''}<p class="m">${(L.parts||[]).map(([t,n])=>`${t}: ${n>0?'+':''}${n}`).join('<br>')}</p><p><b>Razem +${L.p} ⭐ &nbsp; +${L.c} 🪙</b></p>${L.un?'<p><b>Zdemaskowano cię!</b> Kelner rozpoznał twój charakter pisma. Miasto huczy.</p>':''}${btn('🖼️ Zrób kartkę','card:last')}${duelNow()?btn('⚔️ Stań do pojedynku','duel','go'):btn(S.day<7?'Następny dzień':'Zamknij rozdział','next','go')}`;
+  h=hud()+`<h2>Reakcje</h2><div class="poem">${poemHtml(L.ids)}<br><span class="m">— ${esc(S.name)}</span></div><p>${L.why}</p>${L.talk||''}<p class="m">${(L.parts||[]).map(([t,n])=>`${t}: ${n>0?'+':''}${n}`).join('<br>')}</p><p><b>Razem +${L.p} ⭐ &nbsp; +${L.c} 🪙</b></p>${L.un?'<p><b>Zdemaskowano cię!</b> Kelner rozpoznał twój charakter pisma. Miasto huczy.</p>'+portrait():''}${btn('🖼️ Zrób kartkę','card:last')}${duelNow()?btn('⚔️ Stań do pojedynku','duel','go'):btn(S.day<7?'Następny dzień':'Zamknij rozdział','next','go')}`;
  }else if(S.scr==='reveal'){
-  h=hud()+`<h2>Ostatni wieczór</h2><p>Sala jest pełna. Wszyscy pytają, kim jest ${esc(S.name)}.</p>`+btn('Zdejmuję maskę','unmask')+btn('Zostaję tajemnicą','keep');
+  h=hud()+portrait()+`<h2>Ostatni wieczór</h2><p>Sala jest pełna. Wszyscy pytają, kim jest ${esc(S.name)}.</p>`+btn('Zdejmuję maskę','unmask')+btn('Zostaję tajemnicą','keep');
  }else{
   const[title,desc]=ending();
-  h=`<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
+  h=`${portrait()}<h1>${title}</h1><p class="m">Odkryte zakończenia: ${new Set([...found,title]).size}/${ENDS.length}</p><p>${desc}</p><p>${saga()}</p><p>${fates()}</p>${Object.keys(FRIENDS).filter(friend).map(k=>`<p>${FRIENDS[k].end}</p>`).join('')}${S.slam?'<p>🏆 Zwycięzca Wielkiego slamu.</p>':''}<p class="m">Dotarłeś do rozdziału ${S.ch}/3.</p><p>${esc(S.name)}, ${STYLES[S.style][0].toLowerCase()}. ⭐ ${S.fame}, 🪙 ${S.coins}</p><p>${S.end||''}</p><p class="m">${Object.keys(WHO).map(k=>WHO[k]+': '+mood(S.rel[k])).join('<br>')}</p>${S.book?'<p>📖 Masz własny tomik u redaktorki Haliny.</p>':''}<h2>Twój najlepszy wiersz</h2><div class="poem">${poemHtml(S.best.ids)}<br><span class="m">— ${esc(S.name)}</span></div>${S.poems.length>=3?btn('📖 Złóż tomik','tomik'):''}${btn('🖼️ Kartka z najlepszym wierszem','card:best')}${btn(`🏅 Osiągnięcia (${got.length}/${ACH.length})`,'ach')}${btn('Kopiuj wiersz','copy')}${btn('Zagraj jeszcze raz','again','go')}`;
  }
  keepSave();
  const pic=S.scr==='gather'?ART[S.spot]:((S.scr==='start'&&!S.step)||S.scr==='menu')?ART.start:'';
