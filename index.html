@@ -141,7 +141,7 @@ function react(ids,s){
  const l=ids.map(i=>V[i]),has=t=>l.some(v=>v[2].includes(t)),rh=new Set(l.map(v=>v[3])).size<3,prev=S.prev,out=[];
  const zen=rh?1:-1;
  out.push(['zen',zen,rh&&prev&&!prev.rh&&!S.said.zenB?(S.said={...S.said,zenB:1},'„Wczoraj proza w kawałkach, dziś rym. Jest postęp.”'):line(rh?'zenP':'zenN','zen')]);
- const wild=l.filter(v=>v[2].includes('s')||v[2].includes('d')).length,mak=wild>=2?-1:wild?0:1;
+ const wild=l.filter(v=>v[2].includes('s')||v[2].includes('d')).length,mak=wild===3?-1:wild?0:1;
  out.push(['mak',mak,line(mak>0?'makP':mak<0?'makN':'mak0','mak')]);
  const same=prev&&ids.some(i=>prev.ids.includes(i));
  const kry=same?-1:(has('n')||has('o'))?1:0;
@@ -326,7 +326,7 @@ const saga=()=>S.plot[2]===0?'🕯️ Teodor Lis przeczytał ostatni wiersz, sto
 function ending(){
  if(S.caught)return['Zdemaskowany skandalista','Maska spadła w najgorszej chwili. Czytają cię wszyscy, kłaniają się nieliczni.'];
  if(S.sell>=4)return['Urzędowy wieszcz','Chałtury, pieczątki, dyplom. Masz etat od przecinania wstęg.'];
- if(S.fame>=1650)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
+ if(S.fame>=1600)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
  if(S.fame>=1100)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
  if(S.fame>=(S.ch===1?80:450))return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
  return['Poeta zapomniany','Notes ląduje w szufladzie. Może za sto lat ktoś go znajdzie.'];
@@ -338,7 +338,7 @@ const tile=i=>(i>=BASE?'✍️ ':'')+esc(V[i][0])+` <span class="m">${S.used[i]?
 const legend='<p class="m">↻ już użyty (mniej ⭐) · 🌿 natura i uczucia · 🌀 dziwne · 😏 kpina · 👤 osobiste · końcówka = rym</p>';
 function guide(){
  const mine={rom:'wersy 🌿',kla:'rymujące się końcówki',awa:'wersy 🌀 i trzy różne miejsca',sat:'wersy 😏'}[S.style];
- return`<div class="say m"><b>Twój styl:</b> ${mine}<br><b>Puenta:</b> ostatni wers ma 🌀, 😏 lub 👤, którego nie mają dwa pierwsze<br><b>Klamra:</b> pierwszy i ostatni się rymują<br><b>Zenon:</b> lubi rym<br><b>Maks:</b> źle znosi dwa wersy 🌀 lub 😏 naraz<br><b>Krysia:</b> lubi 🌿 i 👤, nie lubi powtórek${S.face==='no'&&!S.shown?'<br><b>Uwaga:</b> 👤 i 😏 zwiększają ryzyko':''}</div>`;
+ return`<div class="say m"><b>Twój styl:</b> ${mine}<br><b>Puenta:</b> ostatni wers ma 🌀, 😏 lub 👤, którego nie mają dwa pierwsze<br><b>Klamra:</b> pierwszy i ostatni się rymują<br><b>Zenon:</b> lubi rym<br><b>Maks:</b> źle znosi, gdy wszystkie trzy wersy to 🌀 lub 😏<br><b>Krysia:</b> lubi 🌿 i 👤, nie lubi powtórek${S.face==='no'&&!S.shown?'<br><b>Uwaga:</b> 👤 i 😏 zwiększają ryzyko':''}</div>`;
 }
 
 const SAVE='poeta-zapis',FOUND='poeta-zakonczenia';
@@ -503,7 +503,7 @@ const CROWD=['Cisza. Ktoś kaszle.','Pojedyncze „uuu”.','Brawa! Rym siada.',
 function riposte(n){
  const d=S.duel,D=duelNow();d.pts+=3-n;d.msg=CROWD[3-n];d.r++;d.order=shuffle([0,1,2,3]);
  if(d.r<3)return;
- if(S.own.includes('plaszcz')){d.pts=Math.min(9,d.pts+1);d.msg+=' Płaszcz robi wrażenie: +1 punkt.'}d.won=d.pts>=6;if(d.pts-(S.own.includes('plaszcz')?1:0)===9)S.perfect=true;const k=d.won?D.win:-D.lose;S.fame=Math.max(0,S.fame+k);S.rel.mak+=D.rival.startsWith('Maks')?(d.won?-1:1):0;
+ if(S.own.includes('plaszcz')){d.pts=Math.min(9,d.pts+1);d.msg+=' Płaszcz robi wrażenie: +1 punkt.'}d.won=d.pts>=6;if(d.pts-(S.own.includes('plaszcz')?1:0)===9)S.perfect=true;const k=d.won?D.win:-D.lose;S.fame=Math.max(0,S.fame+k);S.rel.mak+=D.rival.startsWith('Maks')&&!d.won?1:0;
  if(S.ch===3&&d.won)S.slam=true;d.msg=[d.msg,...bonds()].join('<br>');d.gain=k;S.scr='duelend';
 }
 
