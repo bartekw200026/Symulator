@@ -326,7 +326,7 @@ const saga=()=>S.plot[2]===0?'🕯️ Teodor Lis przeczytał ostatni wiersz, sto
 function ending(){
  if(S.caught)return['Zdemaskowany skandalista','Maska spadła w najgorszej chwili. Czytają cię wszyscy, kłaniają się nieliczni.'];
  if(S.sell>=4)return['Urzędowy wieszcz','Chałtury, pieczątki, dyplom. Masz etat od przecinania wstęg.'];
- if(S.fame>=1550)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
+ if(S.fame>=1650)return['Legenda miasta','Twoje wersy ktoś wypisał kredą pod ratuszem.'];
  if(S.fame>=1100)return['Głos pokolenia','Cytują cię, choć czasem przekręcają.'];
  if(S.fame>=(S.ch===1?80:450))return['Obiecujące pióro','Jeszcze o tobie usłyszą. Krysia jest pewna.'];
  return['Poeta zapomniany','Notes ląduje w szufladzie. Może za sto lat ktoś go znajdzie.'];
@@ -550,7 +550,7 @@ const skyNote=()=>{const w=SKY[S.sky];return`<p class="say">${w[0]} <b>${w[1]}.<
 const LOOK={hat:['Bez czapki','Kapelusz','Beret'],scarf:['Bez szalika','Czerwony','Zielony'],glasses:['Bez okularów','Okulary']};
 const BG={lib:['📚 Z biblioteki','Krysia zna cię od lat: od startu znajomość i 2 jej wersy'],
  news:['📰 Z redakcji','Zenon kojarzy twoje nazwisko: od startu znajomość i 2 jego wersy'],
- waiter:['☕ Z kawiarni','Napiwki odłożone na czarną godzinę: 40 🪙 na start']};
+ waiter:['☕ Z kawiarni','Napiwki odłożone na czarną godzinę: 20 🪙 na start']};
 const INFO={rom:['Łatwy','Myślę o twoim imieniu'],kla:['Średni: pilnuj rymów','Stygnie kawa, stygnie zdanie'],
  awa:['Średni: mieszaj miejsca, Maks się krzywi','Łyżeczka śni o oceanie'],sat:['Trudny: drażni Maksa','Pan minister liczy grosze']};
 function portrait(){
@@ -652,7 +652,7 @@ $.addEventListener('click',e=>{
  if(a==='style'){S.style=x;keepScroll=true}
  if(a==='face'){S.face=x;keepScroll=true}
  if(a==='begin'){S.name=S.name.trim()||'Anonim';
-  if(S.bg==='lib')S.rel.kry=LV1;if(S.bg==='news')S.rel.zen=LV1;if(S.bg==='waiter')S.coins=40;S.news=bonds().join('<br>');if(seen)start1();else{S.scr='tut';S.tut=0;S.tutBack=''}}
+  if(S.bg==='lib')S.rel.kry=LV1;if(S.bg==='news')S.rel.zen=LV1;if(S.bg==='waiter')S.coins=20;S.news=bonds().join('<br>');if(seen)start1();else{S.scr='tut';S.tut=0;S.tutBack=''}}
  if(a==='help0'){S.tutBack=S.scr;S.scr='tut';S.tut=0}
  if(a==='tnext'||a==='tskip'||a==='tprev'){
   if(a==='tprev')S.tut--;else if(a==='tnext'&&S.tut<TUT.length-1)S.tut++;
